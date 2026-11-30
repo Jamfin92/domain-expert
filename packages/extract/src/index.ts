@@ -18,4 +18,5 @@ export { walk, repoRelative, digestOf } from "./files.js";
 export { plural, singular, fieldKey, conceptKey } from "./names.js";
 export { pairShapes, drift, type Drift } from "./pair.js";
 export { Warnings, byCode, countNoun, recordsOf } from "./warnings.js";
+export { detectServiceProfile } from "./profile.js";
 export { DatabaseSync, sqliteConstants, type Database } from "./sqlite/driver.js";

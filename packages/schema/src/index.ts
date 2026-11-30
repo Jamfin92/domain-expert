@@ -649,6 +649,53 @@ export const WarningRecord = z.object({
 });
 export type WarningRecord = z.infer<typeof WarningRecord>;
 
+export const ServiceKind = z.enum([
+  "api",
+  "web",
+  "worker",
+  "mcp",
+  "cli",
+  "desktop",
+  "mobile",
+  "library",
+]);
+export type ServiceKind = z.infer<typeof ServiceKind>;
+
+export const DetectedFact = z.object({
+  name: z.string(),
+  source: FactSource,
+  evidence: z.string(),
+});
+export type DetectedFact = z.infer<typeof DetectedFact>;
+
+export const ServiceKindFact = z.object({
+  kind: ServiceKind,
+  source: FactSource,
+  evidence: z.string(),
+});
+export type ServiceKindFact = z.infer<typeof ServiceKindFact>;
+
+export const DatabaseFact = z.object({
+  engine: z.enum(["sqlite", "postgres", "mssql", "mysql", "efcore"]),
+  name: z.string(),
+  source: FactSource,
+  evidence: z.string(),
+});
+export type DatabaseFact = z.infer<typeof DatabaseFact>;
+
+/**
+ * Auto-detected stack and runtime posture of a repo (M1). Every badge carries
+ * its provenance (`source`) and concrete `evidence` (manifest path, `.csproj`
+ * reference, or extracted graph counts) so the Service Map never guesses.
+ */
+export const ServiceProfile = z.object({
+  languages: z.array(DetectedFact),
+  frameworks: z.array(DetectedFact),
+  kinds: z.array(ServiceKindFact),
+  databases: z.array(DatabaseFact),
+});
+export type ServiceProfile = z.infer<typeof ServiceProfile>;
+
 export const EntityGraph = z.object({
   kind: z.literal("entity"),
   repo: z.string(),
@@ -708,6 +755,8 @@ export const EntityGraph = z.object({
   coverage: Coverage.optional(),
   /** The file counts that decided `provider`. Optional for the same reason. */
   providerBasis: ProviderBasis.optional(),
+  /** Auto-detected languages, frameworks, service kinds, and backing stores (M1). */
+  serviceProfile: ServiceProfile.optional(),
 });
 export type EntityGraph = z.infer<typeof EntityGraph>;
 

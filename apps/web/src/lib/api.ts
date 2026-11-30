@@ -22,6 +22,7 @@ export interface RepoSummary {
   coverage: Coverage | null;
   providerBasis: ProviderBasis | null;
   warningRecords: WarningRecord[] | null;
+  serviceProfile: ServiceProfile | null;
 }
 
 export interface LayoutNode {
@@ -134,6 +135,23 @@ export interface UiComponent {
   key: string; name: string; file: string; line: number;
   source: FactSource;
 }
+export type ServiceKind = "api" | "web" | "worker" | "mcp" | "cli" | "desktop" | "mobile" | "library";
+export interface DetectedFact {
+  name: string; source: FactSource; evidence: string;
+}
+export interface ServiceKindFact {
+  kind: ServiceKind; source: FactSource; evidence: string;
+}
+export interface DatabaseFact {
+  engine: "sqlite" | "postgres" | "mssql" | "mysql" | "efcore";
+  name: string; source: FactSource; evidence: string;
+}
+export interface ServiceProfile {
+  languages: DetectedFact[];
+  frameworks: DetectedFact[];
+  kinds: ServiceKindFact[];
+  databases: DatabaseFact[];
+}
 export interface EntityGraph {
   repo: string; provider: string; contextName: string | null;
   entities: Entity[]; relations: Relation[]; warnings: string[];
@@ -142,6 +160,7 @@ export interface EntityGraph {
   warningRecords?: WarningRecord[];
   coverage?: Coverage;
   providerBasis?: ProviderBasis;
+  serviceProfile?: ServiceProfile;
 }
 
 /*

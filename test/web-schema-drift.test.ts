@@ -69,6 +69,7 @@ const SCHEMA_FIELDS = [
   "relations",
   "repo",
   "routes",
+  "serviceProfile",
   "shapes",
   "unresolvedCalls",
   "warningRecords",
@@ -88,6 +89,7 @@ const WEB_FIELDS = [
   "relations",
   "repo",
   "routes",
+  "serviceProfile",
   "warningRecords",
   "warnings",
 ].sort();

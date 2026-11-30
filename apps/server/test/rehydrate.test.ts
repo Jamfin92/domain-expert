@@ -852,3 +852,42 @@ describe("P2c-iii D2: the summary's provenance survives a restart", () => {
     expect(after.warningRecords).toEqual(before.warningRecords);
   });
 });
+
+describe("M1 workspace lifecycle invariants", () => {
+  it("invalidates active quiz sessions when a repo is re-opened", () => {
+    const state = tmp("state");
+    const repo = copyOf(MINI_EFCORE);
+    const w = ws(state);
+    const first = w.open(repo, { seed: 1 });
+    const session = w.startQuiz(first.id, 3, 1);
+    expect(w.session(session.id)).toBeDefined();
+
+    // Re-opening replaces the repo's seeded DB and question bank, so old sessions must end.
+    w.open(repo, { seed: 2 });
+    expect(w.session(session.id)).toBeUndefined();
+  });
+
+  it("skips an envelope deleted via forget() while rehydrate() is yielding without counting failed", async () => {
+    const state = tmp("state");
+    const repo1 = copyOf(MINI_EFCORE);
+    const repo2 = copyOf(MINI_NODE);
+    const w1 = ws(state);
+    const id1 = w1.open(repo1).id;
+    const id2 = w1.open(repo2).id;
+    const ids = listEnvelopeIds(state);
+    expect(ids).toHaveLength(2);
+    // Forget the second envelope in sorted order while rehydrate is running before it yields to it.
+    const toDelete = ids[1]!;
+    const kept = ids[0]!;
+
+    const w2 = ws(state);
+    const rehydrating = w2.rehydrate();
+    expect(w2.rehydrateStatus().state).toBe("running");
+    expect(w2.forget(toDelete)).toBe(true);
+    await rehydrating;
+
+    expect(w2.rehydrateStatus()).toEqual({ state: "done", loaded: 1, failed: 0, missing: 0, emptied: 0 });
+    expect(w2.list().map((r) => r.id)).toEqual([kept]);
+    expect([id1, id2]).toContain(kept);
+  });
+});

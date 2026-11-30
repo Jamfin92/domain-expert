@@ -10,7 +10,7 @@ import {
   type SeededDb,
 } from "@psq/quiz";
 import type {
-  Coverage, EntityGraph, GradeResult, ProviderBasis, Question, Section, WarningRecord,
+  Coverage, EntityGraph, GradeResult, ProviderBasis, Question, Section, ServiceProfile, WarningRecord,
 } from "@psq/schema";
 import {
   STORE_VERSION,
@@ -121,6 +121,7 @@ export interface RepoSummary {
   coverage: Coverage | null;
   providerBasis: ProviderBasis | null;
   warningRecords: WarningRecord[] | null;
+  serviceProfile: ServiceProfile | null;
 }
 
 /**
@@ -151,6 +152,8 @@ export class Workspace {
   private readonly status: RehydrateStatus;
   /** Set by `closeAll()` so a rehydrate still yielding stops at its next yield. */
   private stopping = false;
+  /** Repo ids forgotten while `rehydrate()` is yielding, so a concurrent DELETE never counts as `failed`. */
+  private readonly forgottenDuringRehydrate = new Set<string>();
 
   /**
    * Timestamps are injected so a test can assert on stable output; `now` stays
@@ -223,6 +226,7 @@ export class Workspace {
     // assertion on the next line rather than a poll against a race.
     this.status.state = "running";
     this.stopping = false;
+    this.forgottenDuringRehydrate.clear();
 
     try {
       for (const id of listEnvelopeIds(stateDir)) {
@@ -230,9 +234,11 @@ export class Workspace {
         // outside, which requires us to have given the loop back.
         await new Promise((r) => setImmediate(r));
         if (this.stopping) break;
+        if (this.forgottenDuringRehydrate.has(id)) continue;
         this.rehydrateOne(stateDir, id);
       }
     } finally {
+      this.forgottenDuringRehydrate.clear();
       this.status.state = "done";
     }
   }
@@ -417,6 +423,7 @@ export class Workspace {
       coverage: r.graph.coverage ?? null,
       providerBasis: r.graph.providerBasis ?? null,
       warningRecords: recordsOf(r.graph) ?? null,
+      serviceProfile: r.graph.serviceProfile ?? null,
     };
   }
 
@@ -441,12 +448,6 @@ export class Workspace {
     if (!statSync(path).isDirectory()) throw new Error(`Not a directory: ${path}`);
 
     const id = shortId(path);
-    const existing = this.repos.get(id);
-    if (existing) {
-      existing.seeded.close();
-      this.repos.delete(id);
-    }
-
     const { graph, digest } = extractWithDigest(path);
     const problems = invariants(graph);
     if (problems.length > 0) {
@@ -461,6 +462,9 @@ export class Workspace {
       this.forget(id);
     }
     if (graph.entities.length === 0 && opts.allowEmpty !== true) {
+      // Drop any prior in-memory copy and its quiz sessions so an emptied repo
+      // is never served stale after its entities disappeared.
+      this.close(id);
       const reason = graph.coverage.entities.reason ?? "psq read no entity schema here";
       const orm =
         graph.provider === "sqlite-ddl" || graph.provider === "fullstack"
@@ -483,7 +487,18 @@ export class Workspace {
     const seed = opts.seed ?? DEFAULT_SEED;
     const rows = opts.rows ?? DEFAULT_ROWS;
     const seeded = materialize(graph, { seed, rows });
-    const questions = buildBank(graph, seeded, seed);
+    let questions: Question[];
+    try {
+      questions = buildBank(graph, seeded, seed);
+    } catch (err) {
+      seeded.close();
+      throw err;
+    }
+
+    // Swap atomically only after extract, invariants, materialize and buildBank
+    // all succeeded — a failure above leaves any previously open repo intact.
+    // Closing the prior copy also clears stale quiz sessions keyed to the old bank.
+    this.close(id);
 
     const repo: OpenRepo = {
       id, path, graph, questions, seeded, seed, rows, openedAt: this.now(),
@@ -551,6 +566,7 @@ export class Workspace {
    * (D-Gb-5).
    */
   forget(id: string): boolean {
+    if (this.status.state === "running") this.forgottenDuringRehydrate.add(id);
     if (this.stateDir === undefined) return false;
     try {
       return deleteEnvelope(this.stateDir, id);

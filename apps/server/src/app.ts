@@ -181,6 +181,41 @@ export function createApp(
     res.json({ graph: repo.graph });
   }));
 
+  /** Auto-detected service profile + summary counts for Service Map topology joins (M1). */
+  app.get("/api/repos/:id/profile", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const entities = new Map(repo.graph.entities.map((e) => [e.name, e]));
+    let driftCount = 0;
+    for (const shape of repo.graph.shapes) {
+      const entity = shape.mirrors ? entities.get(shape.mirrors) : undefined;
+      if (!entity) continue;
+      const d = drift(entity, shape);
+      if (d.entityOnly.length > 0 || d.shapeOnly.length > 0) driftCount += 1;
+    }
+    res.json({
+      id: repo.id,
+      path: repo.path,
+      name: workspace.summarize(repo).name,
+      provider: repo.graph.provider,
+      sourceFingerprint: repo.sourceFingerprint,
+      serviceProfile: repo.graph.serviceProfile ?? null,
+      counts: {
+        entities: repo.graph.entities.length,
+        relations: repo.graph.relations.length,
+        shapes: repo.graph.shapes.length,
+        routes: repo.graph.routes.length,
+        clientCalls: repo.graph.clientCalls.length,
+        components: repo.graph.components.length,
+        warnings: repo.graph.warnings.length,
+        driftedShapes: driftCount,
+      },
+    });
+  }));
+
   /**
    * Partial entity search. `searchEntities` returns the hits; the route wraps
    * them in an EntitySearchResult, so the body is never a bare array.

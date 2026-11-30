@@ -137,6 +137,7 @@ function summaryOf(ws: Workspace, repo: OpenRepo): Record<string, unknown> {
     warnings: g.warnings.length,
     districtBasis: ws.layout3dOf(repo.id)?.districtBasis ?? "single",
     providerBasis: g.providerBasis,
+    serviceProfile: g.serviceProfile ?? null,
   };
 }
 

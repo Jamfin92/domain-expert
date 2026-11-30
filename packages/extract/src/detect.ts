@@ -6,6 +6,7 @@ import { extractNode } from "./node.js";
 import { digestOf, partitionTest, repoRelative, walk } from "./files.js";
 import { mergeGraphs, nodeRootFor } from "./merge.js";
 import { allFacets, notRead, type ExtractedGraph } from "./coverage.js";
+import { detectServiceProfile } from "./profile.js";
 import { countNoun, Warnings } from "./warnings.js";
 
 export type Provider = "efcore" | "sqlite-ddl" | "fullstack" | "none";
@@ -92,8 +93,11 @@ export function detectStack(repoRoot: string): { provider: Provider; basis: Prov
  * (`Route.source`, `Call.source`, `EntityRef.source`, `Component.source`,
  * `ClientCall.matchSource`, `ClientCall.componentsSource`); `mirrorSource` null
  * when unpaired.
+ *
+ * 11: auto-detected `serviceProfile` (languages, frameworks, service kinds,
+ * backing databases) with provenance and evidence on every graph (M1).
  */
-export const EXTRACTOR_VERSION = 10;
+export const EXTRACTOR_VERSION = 11;
 
 /**
  * Extract whatever this repo is, alongside a fingerprint of the files that
@@ -133,11 +137,14 @@ export function extract(repoRoot: string): ExtractedGraph {
 
 function extractGraph(repoRoot: string): ExtractedGraph {
   const { provider, basis } = detectStack(repoRoot);
+  let graph: ExtractedGraph;
   switch (provider) {
     case "efcore":
-      return { ...extractDotnet(repoRoot), providerBasis: basis };
+      graph = { ...extractDotnet(repoRoot), providerBasis: basis };
+      break;
     case "sqlite-ddl":
-      return { ...extractNode(repoRoot), providerBasis: basis };
+      graph = { ...extractNode(repoRoot), providerBasis: basis };
+      break;
     case "fullstack": {
       // Two roots, one graph. The .NET reader takes the outer root; the
       // TypeScript reader takes whichever directory owns the tsconfig, because
@@ -146,10 +153,11 @@ function extractGraph(repoRoot: string): ExtractedGraph {
       const dotnet = extractDotnet(repoRoot);
       const picked = nodeRootFor(repoRoot);
       const node = extractNode(picked.root);
-      return {
+      graph = {
         ...mergeGraphs(dotnet, node, repoRelative(repoRoot, picked.root), picked.records),
         providerBasis: basis,
       };
+      break;
     }
     case "none": {
       const underTest = basis.testOnlyCs + basis.testOnlyCsproj + basis.testOnlyTs;
@@ -165,7 +173,7 @@ function extractGraph(repoRoot: string): ExtractedGraph {
         "no-reader",
         `${sentence}. psq reads .NET projects with an EF Core DbContext and Node backends with a SQLite schema.`,
       );
-      return {
+      graph = {
         kind: "entity",
         repo: repoRoot,
         provider: "none",
@@ -182,6 +190,11 @@ function extractGraph(repoRoot: string): ExtractedGraph {
         coverage: allFacets(() => notRead(`no reader ran: ${sentence}`)),
         providerBasis: basis,
       };
+      break;
     }
   }
+  return {
+    ...graph,
+    serviceProfile: detectServiceProfile(repoRoot, graph, basis),
+  };
 }
