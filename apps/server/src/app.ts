@@ -1,10 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { resolve } from "node:path";
 import express, {
   type Express, type NextFunction, type Request, type Response,
 } from "express";
 import { NoEntitiesError, Workspace } from "./workspace.js";
 import { SrsStore } from "./srs-store.js";
 import { InterpretStore } from "./interpret-store.js";
+import { buildTaskPacket } from "./packet.js";
 import { drift } from "@psq/extract";
 import { areasFor, refsFor, routeFlow, searchEntities, MATCH_FIELDS } from "@psq/graph";
 import { InterpretEngine, type LlmProvider } from "@psq/interpret";
@@ -221,6 +223,8 @@ export function createApp(
       const d = drift(entity, shape);
       if (d.entityOnly.length > 0 || d.shapeOnly.length > 0) driftCount += 1;
     }
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    const deckSummary = summarizeDeck(cards, srsStore.getMap(repo.id), Date.now());
     res.json({
       id: repo.id,
       path: repo.path,
@@ -237,6 +241,8 @@ export function createApp(
         components: repo.graph.components.length,
         warnings: repo.graph.warnings.length,
         driftedShapes: driftCount,
+        driftedCards: deckSummary.drifted,
+        dueCards: deckSummary.due,
       },
     });
   }));
@@ -803,6 +809,142 @@ export function createApp(
     const guide = interpretEngine.getGuide(input);
     res.status(202).json({ guide, status: interpretEngine.getStatus(repo.id) });
   });
+
+  // -------------------------------------------------------------------------
+  // M5: Grounded Task Packets & Post-Merge Refresh Hook
+  // -------------------------------------------------------------------------
+
+  const driftedShapeCount = (graph: NonNullable<ReturnType<Workspace["get"]>>["graph"]): number => {
+    const entityMap = new Map(graph.entities.map((e) => [e.name, e]));
+    let n = 0;
+    for (const shape of graph.shapes) {
+      const entity = shape.mirrors ? entityMap.get(shape.mirrors) : undefined;
+      if (!entity) continue;
+      const d = drift(entity, shape);
+      if (d.entityOnly.length > 0 || d.shapeOnly.length > 0) n += 1;
+    }
+    return n;
+  };
+
+  const refreshRepo = (
+    repo: NonNullable<ReturnType<Workspace["get"]>>,
+    opts: { interpret?: boolean; cloudPolish?: boolean },
+  ) => {
+    const nowMs = Date.now();
+    const prevDigest = repo.sourceFingerprint;
+    const prevDriftShapes = driftedShapeCount(repo.graph);
+    const prevWarnings = repo.graph.warnings.length;
+    const prevDeck = summarizeDeck(
+      projectStudyCards(repo.graph, repo.questions),
+      srsStore.getMap(repo.id),
+      nowMs,
+    );
+
+    const updated = workspace.open(repo.path, { seed: repo.seed, rows: repo.rows });
+    const nextCards = projectStudyCards(updated.graph, updated.questions);
+    const nextDeck = summarizeDeck(nextCards, srsStore.getMap(updated.id), nowMs);
+    const nextDriftShapes = driftedShapeCount(updated.graph);
+    const nextWarnings = updated.graph.warnings.length;
+    const graphChanged = prevDigest !== updated.sourceFingerprint;
+
+    let interpretQueued = false;
+    if (opts.interpret !== false) {
+      const input = interpretInputFor(updated);
+      void interpretEngine
+        .run(input, { force: false, cloudPolish: opts.cloudPolish === true })
+        .catch(() => undefined);
+      interpretQueued = true;
+    }
+
+    return {
+      repo: workspace.summarize(updated),
+      refreshedAt: new Date(nowMs).toISOString(),
+      graphChanged,
+      prevDigest,
+      nextDigest: updated.sourceFingerprint,
+      driftedShapes: nextDriftShapes,
+      driftDelta: nextDriftShapes - prevDriftShapes,
+      warnings: nextWarnings,
+      warningsDelta: nextWarnings - prevWarnings,
+      srs: {
+        total: nextDeck.total,
+        due: nextDeck.due,
+        drifted: nextDeck.drifted,
+        newlyDrifted: Math.max(0, nextDeck.drifted - prevDeck.drifted),
+      },
+      interpretQueued,
+      interpretStatus: interpretEngine.getStatus(updated.id),
+    };
+  };
+
+  app.get("/api/repos/:id/packet", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const query = typeof req.query["query"] === "string" ? req.query["query"] : undefined;
+    const rawMax = typeof req.query["maxChars"] === "string" ? Number(req.query["maxChars"]) : undefined;
+    const maxChars = rawMax !== undefined && Number.isFinite(rawMax) ? rawMax : undefined;
+    const packet = buildTaskPacket(repo, workspace.summarize(repo).name, { query, maxChars });
+    res.json({ packet });
+  }));
+
+  app.post("/api/repos/:id/refresh", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as { interpret?: unknown; cloudPolish?: unknown };
+    const result = refreshRepo(repo, {
+      interpret: body.interpret !== false,
+      cloudPolish: body.cloudPolish === true,
+    });
+    res.json(result);
+  }));
+
+  app.post("/api/repos/refresh-by-path", handler((req, res) => {
+    const body = (req.body ?? {}) as {
+      path?: unknown;
+      name?: unknown;
+      openIfMissing?: unknown;
+      interpret?: unknown;
+      cloudPolish?: unknown;
+    };
+    const rawPath = typeof body.path === "string" ? body.path.trim() : "";
+    const rawName = typeof body.name === "string" ? body.name.trim() : "";
+    if (!rawPath && !rawName) {
+      fail(res, 400, "Give a repo `path` or `name` to refresh.");
+      return;
+    }
+
+    const normalizedPath = rawPath ? resolve(rawPath) : null;
+    const summaries = workspace.list();
+    let matchedId: string | null = null;
+    if (normalizedPath) {
+      matchedId = summaries.find((s) => resolve(s.path) === normalizedPath)?.id ?? null;
+    }
+    if (!matchedId && rawName) {
+      const byName = summaries.filter((s) => s.name === rawName);
+      if (byName.length === 1) matchedId = byName[0]!.id;
+    }
+
+    let target = matchedId ? workspace.get(matchedId) : undefined;
+    if (!target && body.openIfMissing === true && normalizedPath) {
+      target = workspace.open(normalizedPath);
+    }
+    if (!target) {
+      fail(res, 404, "No indexed repo matched that path or name.");
+      return;
+    }
+
+    const result = refreshRepo(target, {
+      interpret: body.interpret !== false,
+      cloudPolish: body.cloudPolish === true,
+    });
+    res.json(result);
+  }));
 
   return { app, workspace };
 }
