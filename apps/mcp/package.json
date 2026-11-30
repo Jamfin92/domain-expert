@@ -13,6 +13,7 @@
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@psq/extract": "workspace:*",
     "@psq/graph": "workspace:*",
+    "@psq/interpret": "workspace:*",
     "@psq/schema": "workspace:*",
     "zod": "^3.25.76"
   }

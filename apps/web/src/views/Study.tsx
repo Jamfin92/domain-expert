@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  type CardGloss,
   type DeckSummary,
   type NextStudyCard,
   type Section,
@@ -72,6 +73,9 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
   const [browserCards, setBrowserCards] = useState<StudyCardWithProgress[]>([]);
   const [browserQuery, setBrowserQuery] = useState("");
   const [browserState, setBrowserState] = useState<string>("all");
+  // M4 companion plain-English glosses from cached Guide
+  const [glosses, setGlosses] = useState<Record<string, CardGloss>>({});
+  const [showGloss, setShowGloss] = useState(true);
 
   const loadDeck = useCallback(async () => {
     setError(null);
@@ -104,6 +108,21 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
   useEffect(() => {
     void loadDeck();
   }, [loadDeck]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .guide(repoId)
+      .then((res) => {
+        if (!cancelled) setGlosses(res.guide.cardGlosses ?? {});
+      })
+      .catch(() => {
+        if (!cancelled) setGlosses({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repoId]);
 
   useEffect(() => {
     if (view === "browser") void loadBrowser();
@@ -490,6 +509,40 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         {nextCard.card.rationale}
                       </p>
+                    </div>
+                  ) : null}
+
+                  {glosses[nextCard.card.id] ? (
+                    <div
+                      data-psq="study-gloss"
+                      className="rounded-xl border border-dashed bg-muted/20 p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowGloss((v) => !v)}
+                          className="flex items-center gap-1.5 font-medium text-foreground"
+                        >
+                          <Sparkles className="size-3.5 text-muted-foreground" />
+                          Plain-English Note
+                          <span className="text-[10px] text-muted-foreground">
+                            ({showGloss ? "hide" : "show"})
+                          </span>
+                        </button>
+                        <Badge variant="outline" className="font-mono text-[10px]">
+                          {glosses[nextCard.card.id]!.tier} · verified
+                        </Badge>
+                      </div>
+                      {showGloss ? (
+                        <div className="mt-2 space-y-1.5 leading-relaxed text-muted-foreground">
+                          <p>{glosses[nextCard.card.id]!.whyItMatters}</p>
+                          {glosses[nextCard.card.id]!.mnemonic ? (
+                            <p className="font-medium text-foreground">
+                              Memory hook: {glosses[nextCard.card.id]!.mnemonic}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
 

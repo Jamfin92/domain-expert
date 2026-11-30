@@ -10,6 +10,7 @@
     "@psq/schema": "workspace:*",
     "@psq/extract": "workspace:*",
     "@psq/graph": "workspace:*",
+    "@psq/interpret": "workspace:*",
     "@psq/quiz": "workspace:*",
     "@psq/srs": "workspace:*",
     "express": "^5.1.0"

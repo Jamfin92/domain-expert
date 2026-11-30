@@ -2,6 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { z } from "zod";
 import { byCode, drift, recordsOf } from "@psq/extract";
 import { mermaid, refsFor, searchEntities, MATCH_FIELDS } from "@psq/graph";
+import { buildDeterministicGuide } from "@psq/interpret";
 import { RefVia, ShapeKind } from "@psq/schema";
 import type { FactSource, Route } from "@psq/schema";
 // `@psq/server` exports only its app; the Workspace (open, extract, id,
@@ -685,6 +686,32 @@ export const tools = {
     "runtime",
     { repo: repoArg },
     (ctx, { repo: ref }) => renderBrief(ctx.workspace, resolveRepo(ctx, ref)),
+  ),
+
+  guide: def(
+    "Structured human-readable guide (executive summary, areas, entity roles, drift notes, blind spots) " +
+      "explicitly tagged as derived commentary grounded in the current EntityGraph snapshot.",
+    "runtime",
+    { repo: repoArg },
+    (ctx, { repo: ref }) => {
+      const repo = resolveRepo(ctx, ref);
+      const id = identityOf(repo);
+      const guide = buildDeterministicGuide({
+        repoId: repo.id,
+        repoName: ctx.workspace.summarize(repo).name,
+        graphDigest: id.graphDigest,
+        graph: repo.graph,
+        cards: [],
+      });
+      return stamp(repo, {
+        derivedCommentary: true,
+        repo: repo.id,
+        brief: guide.brief,
+        areas: guide.areas,
+        entities: guide.entities,
+        stats: guide.stats,
+      });
+    },
   ),
 };
 

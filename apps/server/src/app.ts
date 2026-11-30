@@ -4,8 +4,10 @@ import express, {
 } from "express";
 import { NoEntitiesError, Workspace } from "./workspace.js";
 import { SrsStore } from "./srs-store.js";
+import { InterpretStore } from "./interpret-store.js";
 import { drift } from "@psq/extract";
 import { areasFor, refsFor, routeFlow, searchEntities, MATCH_FIELDS } from "@psq/graph";
+import { InterpretEngine, type LlmProvider } from "@psq/interpret";
 import { grade } from "@psq/quiz";
 import { RefVia, Section } from "@psq/schema";
 import {
@@ -96,6 +98,8 @@ export interface AppOptions {
   stateDir?: string;
   /** Where store failures are reported. Defaults to `console.error`. */
   log?: (line: unknown) => void;
+  /** Optional LLM provider seam for `@psq/interpret` (tests or custom gateway). */
+  interpretProvider?: LlmProvider;
 }
 
 /**
@@ -140,6 +144,10 @@ export function createApp(
   const workspace =
     provided ?? new Workspace(undefined, { stateDir: options.stateDir, log: options.log });
   const srsStore = new SrsStore({ stateDir: options.stateDir, log: options.log });
+  const interpretEngine = new InterpretEngine({
+    provider: options.interpretProvider,
+    persistence: new InterpretStore({ stateDir: options.stateDir, log: options.log }),
+  });
   const app = express();
   // Mounted before the body parser on purpose: an unauthorized request is
   // rejected before the server spends anything reading or parsing its body.
@@ -732,6 +740,69 @@ export function createApp(
     res.setHeader("content-disposition", `attachment; filename="${safeFile}.apkg"`);
     res.send(Buffer.from(apkg));
   }));
+
+  // -------------------------------------------------------------------------
+  // M4: Async Hybrid Human-Readable Guide & Card Glosses
+  // -------------------------------------------------------------------------
+
+  const interpretInputFor = (repo: NonNullable<ReturnType<Workspace["get"]>>) => ({
+    repoId: repo.id,
+    repoName: workspace.summarize(repo).name,
+    graphDigest: repo.sourceFingerprint,
+    graph: repo.graph,
+    cards: projectStudyCards(repo.graph, repo.questions),
+  });
+
+  app.get("/api/repos/:id/guide", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const input = interpretInputFor(repo);
+    const guide = interpretEngine.getGuide(input);
+    res.json({ guide, status: interpretEngine.getStatus(repo.id) });
+  }));
+
+  app.get("/api/repos/:id/interpret/status", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    res.json({ status: interpretEngine.getStatus(repo.id) });
+  }));
+
+  app.post("/api/repos/:id/interpret/run", (req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as { force?: unknown; cloudPolish?: unknown; sync?: unknown };
+    const input = interpretInputFor(repo);
+    const runPromise = interpretEngine.run(input, {
+      force: body.force === true,
+      cloudPolish: body.cloudPolish === true,
+    });
+
+    if (body.sync === true) {
+      void runPromise.then(
+        (guide) => {
+          res.json({ guide, status: interpretEngine.getStatus(repo.id) });
+        },
+        (err) => {
+          fail(res, 500, err instanceof Error ? err.message : String(err));
+        },
+      );
+      return;
+    }
+
+    // Async background run: return immediately with current verified guide + running status
+    void runPromise.catch(() => undefined);
+    const guide = interpretEngine.getGuide(input);
+    res.status(202).json({ guide, status: interpretEngine.getStatus(repo.id) });
+  });
 
   return { app, workspace };
 }

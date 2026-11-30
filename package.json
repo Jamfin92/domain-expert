@@ -23,6 +23,7 @@
   "devDependencies": {
     "@psq/extract": "workspace:*",
     "@psq/graph": "workspace:*",
+    "@psq/interpret": "workspace:*",
     "@psq/quiz": "workspace:*",
     "@psq/schema": "workspace:*",
     "@psq/server": "workspace:*",

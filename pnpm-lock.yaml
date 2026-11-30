@@ -18,6 +18,9 @@ importers:
       '@psq/graph':
         specifier: workspace:*
         version: link:packages/graph
+      '@psq/interpret':
+        specifier: workspace:*
+        version: link:packages/interpret
       '@psq/quiz':
         specifier: workspace:*
         version: link:packages/quiz
@@ -106,6 +109,9 @@ importers:
       '@psq/graph':
         specifier: workspace:*
         version: link:../../packages/graph
+      '@psq/interpret':
+        specifier: workspace:*
+        version: link:../../packages/interpret
       '@psq/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -121,6 +127,9 @@ importers:
       '@psq/graph':
         specifier: workspace:*
         version: link:../../packages/graph
+      '@psq/interpret':
+        specifier: workspace:*
+        version: link:../../packages/interpret
       '@psq/quiz':
         specifier: workspace:*
         version: link:../../packages/quiz
@@ -201,6 +210,21 @@ importers:
       '@psq/extract':
         specifier: workspace:*
         version: link:../extract
+
+  packages/interpret:
+    dependencies:
+      '@psq/extract':
+        specifier: workspace:*
+        version: link:../extract
+      '@psq/graph':
+        specifier: workspace:*
+        version: link:../graph
+      '@psq/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@psq/srs':
+        specifier: workspace:*
+        version: link:../srs
 
   packages/quiz:
     dependencies:
