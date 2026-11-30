@@ -417,6 +417,113 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+export interface StudyCard {
+  id: string;
+  section: Section;
+  kind: "mcq" | "cloze" | "short" | "sql";
+  gradeMode: "token" | "exec" | "choice";
+  generator: string;
+  prompt: string;
+  choices?: string[];
+  sqlTemplate?: string;
+  templated?: boolean;
+  canonicalAnswer: string;
+  rationale: string;
+  subjects: string[];
+  citation: string | null;
+  factHash: string;
+}
+
+export interface CardProgress {
+  cardId: string;
+  state: "new" | "learning" | "review" | "relearning";
+  dueAt: number;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  lastReviewAt: number | null;
+  factHash: string;
+  suspended: boolean;
+}
+
+export interface IntervalPreview {
+  rating: 1 | 2 | 3 | 4;
+  label: "Again" | "Hard" | "Good" | "Easy";
+  intervalMs: number;
+  intervalText: string;
+  nextState: "new" | "learning" | "review" | "relearning";
+}
+
+export interface StudyCardWithProgress {
+  card: StudyCard;
+  progress: CardProgress;
+  due: boolean;
+  drifted: boolean;
+}
+
+export interface NextStudyCard {
+  card: StudyCard;
+  progress: CardProgress;
+  due: boolean;
+  drifted: boolean;
+  previews: IntervalPreview[];
+}
+
+export interface SectionDeckStats {
+  total: number;
+  due: number;
+  newCount: number;
+}
+
+export interface DeckSummary {
+  total: number;
+  due: number;
+  newCount: number;
+  learning: number;
+  review: number;
+  drifted: number;
+  suspended: number;
+  mastered: number;
+  bySection: Record<string, SectionDeckStats>;
+  subjects: string[];
+}
+
+export interface DeckResponse {
+  summary: DeckSummary;
+  nextCard: NextStudyCard | null;
+}
+
+export interface DeckReviewResponse {
+  progress: CardProgress;
+  gradeResult?: { questionId: string; correct: boolean; detail: string };
+  summary: DeckSummary;
+  nextCard: NextStudyCard | null;
+}
+
+async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const token = storedToken();
+  const res = await fetch(path, {
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw errorFromResponse(res.status, text, NEEDS_TOKEN);
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disp);
+  const filename = match?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const api = {
   health: () => call<{ ok: boolean; repos: number }>("/api/health"),
 
@@ -481,4 +588,61 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ questionId, answer }),
     }),
+
+  deck: (id: string, opts: { section?: Section; subject?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (opts.section) params.set("section", opts.section);
+    if (opts.subject) params.set("subject", opts.subject);
+    const qs = params.toString();
+    return call<DeckResponse>(`/api/repos/${id}/deck${qs ? `?${qs}` : ""}`);
+  },
+
+  deckCards: (
+    id: string,
+    opts: { section?: Section; subject?: string; state?: string; q?: string } = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (opts.section) params.set("section", opts.section);
+    if (opts.subject) params.set("subject", opts.subject);
+    if (opts.state) params.set("state", opts.state);
+    if (opts.q) params.set("q", opts.q);
+    const qs = params.toString();
+    return call<{ total: number; cards: StudyCardWithProgress[] }>(
+      `/api/repos/${id}/deck/cards${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  checkDeckCard: (id: string, cardId: string, given: string) =>
+    call<{
+      result: { questionId: string; correct: boolean; detail: string };
+      suggestedRating: 1 | 2 | 3 | 4;
+    }>(`/api/repos/${id}/deck/check`, {
+      method: "POST",
+      body: JSON.stringify({ cardId, given }),
+    }),
+
+  reviewDeckCard: (
+    id: string,
+    body: { cardId: string; rating: 1 | 2 | 3 | 4; given?: string; section?: Section; subject?: string },
+  ) =>
+    call<DeckReviewResponse>(`/api/repos/${id}/deck/review`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  suspendDeckCard: (
+    id: string,
+    body: { cardId: string; suspended: boolean; section?: Section; subject?: string },
+  ) =>
+    call<{ progress: CardProgress; summary: DeckSummary; nextCard: NextStudyCard | null }>(
+      `/api/repos/${id}/deck/suspend`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+
+  exportDeck: (id: string, format: "tsv" | "apkg", opts: { section?: Section; subject?: string } = {}) => {
+    const params = new URLSearchParams({ format });
+    if (opts.section) params.set("section", opts.section);
+    if (opts.subject) params.set("subject", opts.subject);
+    return downloadFile(`/api/repos/${id}/deck/export?${params.toString()}`, `psq-deck.${format}`);
+  },
 };

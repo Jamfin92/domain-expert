@@ -11,6 +11,7 @@
     "@psq/extract": "workspace:*",
     "@psq/graph": "workspace:*",
     "@psq/quiz": "workspace:*",
+    "@psq/srs": "workspace:*",
     "express": "^5.1.0"
   }
 }

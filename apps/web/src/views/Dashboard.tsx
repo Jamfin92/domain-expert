@@ -19,6 +19,7 @@ import { EntityDiagram } from "@/components/EntityDiagram";
 import { EntityCity } from "@/components/EntityCity";
 import { EntitySearch } from "@/components/EntitySearch";
 import { Flow } from "@/views/Flow";
+import { Study } from "@/views/Study";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -216,7 +217,7 @@ export function Dashboard({ repo, onStartQuiz }: Props): React.ReactElement {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [layout3d, setLayout3d] = useState<Layout3D | null>(null);
   const [dim, setDim] = useState<"2d" | "3d">("2d");
-  const [tab, setTab] = useState<"overview" | "flow">("overview");
+  const [tab, setTab] = useState<"overview" | "flow" | "study">("overview");
   const [graph, setGraph] = useState<EntityGraph | null>(null);
   const [bank, setBank] = useState<Bank | null>(null);
   const [selftestOk, setSelftestOk] = useState<boolean | null>(null);
@@ -325,6 +326,17 @@ export function Dashboard({ repo, onStartQuiz }: Props): React.ReactElement {
           >
             Flow
           </Button>
+          <Button
+            variant={tab === "study" ? "secondary" : "ghost"}
+            size="sm"
+            className="h-7 px-2 text-xs"
+            data-psq="tab-study"
+            aria-pressed={tab === "study"}
+            disabled={graph === null}
+            onClick={() => setTab("study")}
+          >
+            Study
+          </Button>
         </div>
         {tab === "flow" && graph ? (
           <Flow
@@ -333,6 +345,16 @@ export function Dashboard({ repo, onStartQuiz }: Props): React.ReactElement {
             repoPath={repo.path}
             selectedEntity={selected}
             onSelectEntity={setSelected}
+          />
+        ) : null}
+        {tab === "study" && graph ? (
+          <Study
+            repoId={repo.id}
+            repoPath={repo.path}
+            onSelectEntity={(name) => {
+              setSelected(name);
+              setTab("overview");
+            }}
           />
         ) : null}
         {tab === "overview" ? (

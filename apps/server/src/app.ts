@@ -3,9 +3,25 @@ import express, {
   type Express, type NextFunction, type Request, type Response,
 } from "express";
 import { NoEntitiesError, Workspace } from "./workspace.js";
+import { SrsStore } from "./srs-store.js";
 import { drift } from "@psq/extract";
 import { areasFor, refsFor, routeFlow, searchEntities, MATCH_FIELDS } from "@psq/graph";
+import { grade } from "@psq/quiz";
 import { RefVia, Section } from "@psq/schema";
+import {
+  createInitialProgress,
+  exportAnkiApkg,
+  exportAnkiTsv,
+  filterDeckCards,
+  hydrateDeck,
+  isRating,
+  previewIntervals,
+  projectStudyCards,
+  scheduleReview,
+  selectNextCard,
+  summarizeDeck,
+  type DeckFilter,
+} from "@psq/srs";
 
 /**
  * The JSON API. Both shells talk to this and nothing else:
@@ -123,6 +139,7 @@ export function createApp(
   // through which a stateDir could reach the Workspace.
   const workspace =
     provided ?? new Workspace(undefined, { stateDir: options.stateDir, log: options.log });
+  const srsStore = new SrsStore({ stateDir: options.stateDir, log: options.log });
   const app = express();
   // Mounted before the body parser on purpose: an unauthorized request is
   // rejected before the server spends anything reading or parsing its body.
@@ -498,6 +515,222 @@ export function createApp(
       typeof body.answer === "string" ? body.answer : "",
     );
     res.json(outcome);
+  }));
+
+  // -------------------------------------------------------------------------
+  // M3: FSRS Spaced-Repetition Anki Deck & Export
+  // -------------------------------------------------------------------------
+
+  const parseSection = (raw: unknown): Section | undefined => {
+    if (typeof raw !== "string" || raw === "") return undefined;
+    const parsed = Section.safeParse(raw);
+    return parsed.success ? parsed.data : undefined;
+  };
+
+  const nextCardPayload = (
+    repoId: string,
+    cards: ReturnType<typeof projectStudyCards>,
+    filter: Omit<DeckFilter, "state">,
+    nowMs: number,
+  ) => {
+    const map = srsStore.getMap(repoId);
+    const next = selectNextCard(cards, map, filter, nowMs);
+    if (!next) return null;
+    return {
+      ...next,
+      previews: previewIntervals(next.progress, nowMs),
+    };
+  };
+
+  app.get("/api/repos/:id/deck", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const nowMs = Date.now();
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    const map = srsStore.getMap(repo.id);
+    const filter: Omit<DeckFilter, "state"> = {
+      section: parseSection(req.query["section"]),
+      subject: typeof req.query["subject"] === "string" && req.query["subject"] !== "" ? req.query["subject"] : undefined,
+    };
+    res.json({
+      summary: summarizeDeck(cards, map, nowMs),
+      nextCard: nextCardPayload(repo.id, cards, filter, nowMs),
+    });
+  }));
+
+  app.get("/api/repos/:id/deck/cards", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const nowMs = Date.now();
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    const map = srsStore.getMap(repo.id);
+    const stateRaw = typeof req.query["state"] === "string" ? req.query["state"] : undefined;
+    const validStates = new Set(["new", "learning", "review", "relearning", "due", "drifted", "suspended"]);
+    const filter: DeckFilter = {
+      section: parseSection(req.query["section"]),
+      subject: typeof req.query["subject"] === "string" && req.query["subject"] !== "" ? req.query["subject"] : undefined,
+      state: stateRaw && validStates.has(stateRaw) ? (stateRaw as DeckFilter["state"]) : undefined,
+      q: typeof req.query["q"] === "string" ? req.query["q"] : undefined,
+    };
+    const filtered = filterDeckCards(hydrateDeck(cards, map, nowMs), filter);
+    res.json({ total: filtered.length, cards: filtered });
+  }));
+
+  app.post("/api/repos/:id/deck/check", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const body = req.body as { cardId?: unknown; given?: unknown };
+    if (typeof body.cardId !== "string" || body.cardId === "") {
+      fail(res, 400, "Give a cardId to check.");
+      return;
+    }
+    const q = repo.questions.find((x) => x.id === body.cardId);
+    if (!q) {
+      fail(res, 404, "That card is not in this repo's deck.");
+      return;
+    }
+    const result = grade(q, typeof body.given === "string" ? body.given : "", { db: repo.seeded.db });
+    res.json({ result, suggestedRating: result.correct ? 3 : 1 });
+  }));
+
+  app.post("/api/repos/:id/deck/review", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const body = req.body as {
+      cardId?: unknown;
+      rating?: unknown;
+      given?: unknown;
+      section?: unknown;
+      subject?: unknown;
+    };
+    if (typeof body.cardId !== "string" || body.cardId === "") {
+      fail(res, 400, "Give a cardId to review.");
+      return;
+    }
+    if (!isRating(body.rating)) {
+      fail(res, 400, "Rating must be 1 (Again), 2 (Hard), 3 (Good), or 4 (Easy).");
+      return;
+    }
+    const q = repo.questions.find((x) => x.id === body.cardId);
+    if (!q) {
+      fail(res, 404, "That card is not in this repo's deck.");
+      return;
+    }
+    const nowMs = Date.now();
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    const card = cards.find((c) => c.id === body.cardId);
+    if (!card) {
+      fail(res, 404, "That card is not in this repo's deck.");
+      return;
+    }
+    const map = srsStore.getMap(repo.id);
+    const prev = map.get(card.id) ?? createInitialProgress(card.id, card.factHash);
+    const nextProgress = scheduleReview(prev, body.rating, nowMs, card.factHash);
+    srsStore.put(repo.id, nextProgress);
+
+    const gradeResult =
+      typeof body.given === "string" ? grade(q, body.given, { db: repo.seeded.db }) : undefined;
+
+    const filter: Omit<DeckFilter, "state"> = {
+      section: parseSection(body.section),
+      subject: typeof body.subject === "string" && body.subject !== "" ? body.subject : undefined,
+    };
+
+    res.json({
+      progress: nextProgress,
+      ...(gradeResult ? { gradeResult } : {}),
+      summary: summarizeDeck(cards, srsStore.getMap(repo.id), nowMs),
+      nextCard: nextCardPayload(repo.id, cards, filter, nowMs),
+    });
+  }));
+
+  app.post("/api/repos/:id/deck/suspend", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const body = req.body as {
+      cardId?: unknown;
+      suspended?: unknown;
+      section?: unknown;
+      subject?: unknown;
+    };
+    if (typeof body.cardId !== "string" || body.cardId === "") {
+      fail(res, 400, "Give a cardId to suspend or resume.");
+      return;
+    }
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    const card = cards.find((c) => c.id === body.cardId);
+    if (!card) {
+      fail(res, 404, "That card is not in this repo's deck.");
+      return;
+    }
+    const map = srsStore.getMap(repo.id);
+    const prev = map.get(card.id) ?? createInitialProgress(card.id, card.factHash);
+    const updated = { ...prev, suspended: Boolean(body.suspended) };
+    srsStore.put(repo.id, updated);
+
+    const nowMs = Date.now();
+    const filter: Omit<DeckFilter, "state"> = {
+      section: parseSection(body.section),
+      subject: typeof body.subject === "string" && body.subject !== "" ? body.subject : undefined,
+    };
+
+    res.json({
+      progress: updated,
+      summary: summarizeDeck(cards, srsStore.getMap(repo.id), nowMs),
+      nextCard: nextCardPayload(repo.id, cards, filter, nowMs),
+    });
+  }));
+
+  app.get("/api/repos/:id/deck/export", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const format = typeof req.query["format"] === "string" ? req.query["format"].toLowerCase() : "tsv";
+    if (format !== "tsv" && format !== "apkg") {
+      fail(res, 400, "Export format must be 'tsv' or 'apkg'.");
+      return;
+    }
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    const map = srsStore.getMap(repo.id);
+    const filtered = filterDeckCards(hydrateDeck(cards, map, Date.now()), {
+      section: parseSection(req.query["section"]),
+      subject: typeof req.query["subject"] === "string" && req.query["subject"] !== "" ? req.query["subject"] : undefined,
+    })
+      .filter((i) => !i.progress.suspended)
+      .map((i) => i.card);
+
+    const deckName = workspace.summarize(repo).name;
+    const safeFile = deckName.replace(/[^A-Za-z0-9._-]+/g, "-") || "psq-deck";
+
+    if (format === "tsv") {
+      const body = exportAnkiTsv(filtered, deckName);
+      res.setHeader("content-type", "text/tab-separated-values; charset=utf-8");
+      res.setHeader("content-disposition", `attachment; filename="${safeFile}.tsv"`);
+      res.send(body);
+      return;
+    }
+
+    const apkg = exportAnkiApkg(filtered, deckName);
+    res.setHeader("content-type", "application/octet-stream");
+    res.setHeader("content-disposition", `attachment; filename="${safeFile}.apkg"`);
+    res.send(Buffer.from(apkg));
   }));
 
   return { app, workspace };

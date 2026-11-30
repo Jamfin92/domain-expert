@@ -27,6 +27,9 @@ importers:
       '@psq/server':
         specifier: workspace:*
         version: link:apps/server
+      '@psq/srs':
+        specifier: workspace:*
+        version: link:packages/srs
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -124,6 +127,9 @@ importers:
       '@psq/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@psq/srs':
+        specifier: workspace:*
+        version: link:../../packages/srs
       express:
         specifier: ^5.1.0
         version: 5.2.1
@@ -209,6 +215,18 @@ importers:
         version: link:../schema
 
   packages/schema: {}
+
+  packages/srs:
+    dependencies:
+      '@psq/extract':
+        specifier: workspace:*
+        version: link:../extract
+      '@psq/quiz':
+        specifier: workspace:*
+        version: link:../quiz
+      '@psq/schema':
+        specifier: workspace:*
+        version: link:../schema
 
 packages:
 

@@ -26,6 +26,7 @@
     "@psq/quiz": "workspace:*",
     "@psq/schema": "workspace:*",
     "@psq/server": "workspace:*",
+    "@psq/srs": "workspace:*",
     "@types/express": "^5.0.6",
     "@types/node": "^24.3.0",
     "@types/supertest": "^7.2.1",
