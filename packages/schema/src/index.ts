@@ -545,6 +545,13 @@ export const WarningCode = z.enum([
   "cs-member-not-terminated",
   /** A type header that stopped before `{` or `;`. about: the type. */
   "cs-type-header-not-terminated",
+  /**
+   * A member the reader could not read and skipped, body and all: it carried
+   * attributes, or had a parameter list and a body, and is not a constructor
+   * or destructor. Its routes, calls and entity refs are missing. about: the
+   * enclosing type.
+   */
+  "cs-member-skipped",
   // ---- C# routes (`csharp/routes.ts`) ----
   /** Actions or a class [Route] inherited from a repo-local base; not read. about: the controller. */
   "route-inherited-not-read",

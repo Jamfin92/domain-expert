@@ -96,8 +96,13 @@ export function detectStack(repoRoot: string): { provider: Provider; basis: Prov
  *
  * 11: auto-detected `serviceProfile` (languages, frameworks, service kinds,
  * backing databases) with provenance and evidence on every graph (M1).
+ *
+ * 12: C# generic closers lexed as `>>`/`>>=` close two brackets, so members
+ * returning nested generics (`Task<ActionResult<T>>`) are read; a member the
+ * reader still cannot read warns `cs-member-skipped` and marks the routes,
+ * calls and entityRefs facets partial.
  */
-export const EXTRACTOR_VERSION = 11;
+export const EXTRACTOR_VERSION = 12;
 
 /**
  * Extract whatever this repo is, alongside a fingerprint of the files that

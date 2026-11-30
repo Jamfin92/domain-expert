@@ -424,3 +424,40 @@ describe("nested generics whose closers lex as `>>`", () => {
     expect(q.types[0]!.properties.map((prop) => prop.name)).toEqual(["After"]);
   });
 });
+
+describe("cs-member-skipped: a member the reader cannot read is never dropped silently", () => {
+  const codes = (src: string): string[] => parseCSharp(src, "T.cs").warnings.map((w) => w.code);
+
+  it("warns on an attributed member whose declaration it cannot read", () => {
+    const p = parseCSharp(
+      `class C {
+  [HttpGet("x")]
+  public global::System.String Broken() => "";
+  public int After { get; set; }
+}`,
+      "T.cs",
+    );
+    expect(p.warnings).toHaveLength(1);
+    expect(p.warnings[0]).toMatchObject({ code: "cs-member-skipped", file: "T.cs", line: 3, about: "C" });
+    expect(p.warnings[0]!.text).toMatch(/^T\.cs:3: /);
+    expect(p.types[0]!.properties.map((x) => x.name)).toEqual(["After"]);
+  });
+
+  it("warns on an unattributed member with a parameter list and a body", () => {
+    // A tuple return type: `(int, int)` is not a type the reader consumes.
+    expect(codes(`class C { public (int, int) Pair(int a) { return (a, a); } }`)).toEqual(["cs-member-skipped"]);
+    expect(codes(`class C { public (int, int) Pair(int a) => (a, a); }`)).toEqual(["cs-member-skipped"]);
+  });
+
+  it("does not warn on constructors, static constructors, destructors or operators", () => {
+    expect(codes(`class C { public C(int x) : base() { } static C() { } ~C() { } }`)).toEqual([]);
+    expect(codes(`class Repo<T> { public Repo(IDep d) { _d = d; } }`)).toEqual([]);
+    expect(codes(`class C { public C(int x) => _x = x; }`)).toEqual([]);
+    expect(codes(`struct V { public static V operator +(V a, V b) { return a; } }`)).toEqual([]);
+  });
+
+  it("does not warn on an unattributed bodiless member it skips", () => {
+    // `int* p;` — a pointer field: no parameter list, no body, no attributes.
+    expect(codes(`unsafe class C { int* p; public int After { get; set; } }`)).toEqual([]);
+  });
+});

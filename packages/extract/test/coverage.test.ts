@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Coverage, EntityGraph, FacetCoverage, ProviderBasis } from "@psq/schema";
 import { extract } from "../src/detect.js";
@@ -102,5 +103,48 @@ describe("FacetCoverage refine: a reason unless complete", () => {
     expect(EntityGraph.safeParse(g).success).toBe(true);
     const bad = { ...g, coverage: { ...g.coverage, routes: { ...g.coverage.routes, status: "not-read", reason: null } } };
     expect(EntityGraph.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("a skipped C# member makes the member-derived facets partial", () => {
+  const ROUTES = join(FIXTURES, "mini-aspnet-routes");
+  const BAD = `using Microsoft.AspNetCore.Mvc;
+namespace Routes.Api.Controllers;
+[ApiController]
+[Route("api/[controller]")]
+public class BrokenController : ControllerBase
+{
+    [HttpGet("ok")]
+    public IActionResult Ok1() => Ok();
+
+    [HttpGet("bad")]
+    public global::System.String Broken() => "";
+}
+`;
+
+  it("routes, calls and entityRefs read partial with the reason; other facets keep their status", () => {
+    const dir = mkdtempSync(join(tmpdir(), "psq-skip-"));
+    try {
+      cpSync(ROUTES, dir, { recursive: true });
+      writeFileSync(join(dir, "Controllers", "BrokenController.cs"), BAD);
+      const clean = extract(ROUTES);
+      const g = extract(dir);
+      expect(g.warningRecords.filter((r) => r.code === "cs-member-skipped").map((r) => `${r.file}:${r.line}`))
+        .toEqual(["Controllers/BrokenController.cs:11"]);
+      for (const f of ["routes", "calls", "entityRefs"] as const) {
+        expect(g.coverage[f].status, f).toBe("partial");
+        expect(g.coverage[f].reason, f).toContain("1 C# member could not be read");
+      }
+      expect(g.coverage.entities.status).toBe(clean.coverage.entities.status);
+      expect(g.coverage.shapes.status).toBe(clean.coverage.shapes.status);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a clean fixture keeps routes, calls and entityRefs complete", () => {
+    const g = extract(ROUTES);
+    expect(g.warningRecords.map((r) => r.code)).not.toContain("cs-member-skipped");
+    for (const f of ["routes", "calls", "entityRefs"] as const) expect(g.coverage[f].status, f).toBe("complete");
   });
 });

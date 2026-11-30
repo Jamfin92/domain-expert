@@ -340,6 +340,20 @@ export function extractDotnet(
     ),
     partialReason: partialReasons.length > 0 ? partialReasons.join("; ") : null,
   };
+  // A member the structural reader skipped took its routes, calls and entity
+  // refs with it. Those three facets are partial whatever their count; the
+  // others do not come from member bodies and keep the run's status.
+  const skippedMembers = parses.reduce(
+    (n, p) => n + p.warnings.filter((w) => w.code === "cs-member-skipped").length, 0,
+  );
+  const memberRun: ReaderRun = skippedMembers === 0 ? run : {
+    ...run,
+    partialReason: [
+      run.partialReason,
+      `${countNoun(skippedMembers, "C# member")} could not be read and ${skippedMembers === 1 ? "was" : "were"} ` +
+        `skipped (cs-member-skipped); ${skippedMembers === 1 ? "its" : "their"} routes, calls and entity refs are missing`,
+    ].filter((r): r is string => !!r).join("; "),
+  };
   const notTs = (): ReturnType<typeof notRead> =>
     notRead("no TypeScript reader runs under provider efcore");
 
@@ -353,11 +367,11 @@ export function extractDotnet(
       entities: noneFound(run, ["efcore"], noContext),
       relations: noneFound(run, ["efcore"], noContext),
       shapes: notRead(afterContext),
-      routes: facet(run, ["aspnet-routes"], routes.length, routesEmpty(parses.length)),
+      routes: facet(memberRun, ["aspnet-routes"], routes.length, routesEmpty(parses.length)),
       clientCalls: notTs(),
       components: notTs(),
       entityRefs: notRead(afterContext),
-      calls: facet(run, ["csharp-calls"], calls.length, callsEmpty(parses.length)),
+      calls: facet(memberRun, ["csharp-calls"], calls.length, callsEmpty(parses.length)),
       pairing: notRead("no entities to pair shapes against"),
     };
     return {
@@ -738,14 +752,14 @@ export function extractDotnet(
     ),
     shapes: facet(run, ["csharp-shapes"], shapes.length,
       `no C# class, record, interface or enum outside the entity set among ${parses.length} .cs files`),
-    routes: facet(run, ["aspnet-routes"], routes.length, routesEmpty(parses.length)),
+    routes: facet(memberRun, ["aspnet-routes"], routes.length, routesEmpty(parses.length)),
     clientCalls: notTs(),
     components: notTs(),
-    entityRefs: facet(run, ["entity-refs"], entityRefs.length,
+    entityRefs: facet(memberRun, ["entity-refs"], entityRefs.length,
       entities.length === 0
         ? "no entities to reference"
         : `no method body among ${parses.length} .cs files mentions an entity`),
-    calls: facet(run, ["csharp-calls"], calls.length, callsEmpty(parses.length)),
+    calls: facet(memberRun, ["csharp-calls"], calls.length, callsEmpty(parses.length)),
     pairing: pairingCoverage(run, entities.length, shapes.length),
   };
 

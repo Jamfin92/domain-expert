@@ -280,13 +280,14 @@ function readAttributes(tokens: Token[], i: number): { attrs: AttributeRef[]; ne
   return { attrs, next: n };
 }
 
-/** Parse the members inside a type body. */
+/** Parse the members inside a type body. `typeName` is the enclosing type's, to tell a constructor. */
 function parseBody(
   tokens: Token[],
   from: number,
   to: number,
   warnings: Warnings,
   file: string,
+  typeName: string,
 ): {
   properties: PropertyDecl[];
   methods: MethodDecl[];
@@ -341,9 +342,31 @@ function parseBody(
 
     const nameTok = tokens[afterType];
     if (!nameTok || (nameTok.kind !== "ident" && nameTok.kind !== "keyword")) {
-      // constructors, operators, destructors: skip to the next member boundary
+      // Constructors and destructors land here legitimately (`C(` has no
+      // name after its "type"), and so does anything the reader cannot read.
+      // Skip to the next member boundary either way.
       let b = afterType;
-      while (b < to && tokens[b]!.text !== "{" && tokens[b]!.text !== ";") b++;
+      let hasParams = false;
+      let arrow = false;
+      while (b < to && tokens[b]!.text !== "{" && tokens[b]!.text !== ";") {
+        if (tokens[b]!.text === "(") hasParams = true;
+        if (tokens[b]!.text === "=>") arrow = true;
+        b++;
+      }
+      const hasBody = tokens[b]?.text === "{" || arrow;
+      // Rule 3, warn never guess. A constructor or destructor is exactly the
+      // enclosing type's name followed by `(`; anything else that carried
+      // attributes, or had a parameter list and a body, was a member the
+      // reader dropped — and its routes, calls and entity refs with it.
+      const isCtor = typeText === typeName && nameTok?.text === "(";
+      if (!isCtor && (attrs.length > 0 || (hasParams && hasBody))) {
+        const stoppedAt = nameTok?.text ?? "end of type";
+        warnings.push(
+          "cs-member-skipped",
+          `${file}:${declLine}: member of ${typeName} skipped: could not read the declaration after '${typeText}' (stopped at '${stoppedAt}'); its routes, calls and entity refs were not read`,
+          { file, line: declLine, about: typeName },
+        );
+      }
       if (tokens[b]?.text === "{") {
         const close = matchBracket(tokens, b);
         i = close === -1 ? to : close + 1;
@@ -651,7 +674,7 @@ export function parseCSharp(src: string, file: string): FileParse {
         const { properties, methods, signatures, fields } =
           keyword === "enum"
             ? { properties: [], methods: [], signatures: [], fields: [] }
-            : parseBody(tokens, k + 1, close, warnings, file);
+            : parseBody(tokens, k + 1, close, warnings, file, name);
         const declared = properties.map((prop) => prop.name);
         types.push({
           name,
