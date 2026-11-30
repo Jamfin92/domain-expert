@@ -183,19 +183,34 @@ export function lex(src: string): Token[] {
               k += 2;
               continue;
             }
-            if (d === "{" && src[k + 1] === "{") {
-              k += 2;
-              continue;
-            }
-            if (d === "{") {
-              depth++;
-              k++;
-              continue;
-            }
-            if (d === "}") {
-              if (depth > 0) depth--;
-              k++;
-              continue;
+            // Only interpolated strings (`$"..."`) open `{...}` holes. A plain
+            // string like `"{"` must close at its matching `"` instead of
+            // eating the rest of the line.
+            if (dollars > 0) {
+              if (depth > 0 && d === '"') {
+                // Nested string literal inside an interpolation hole, e.g. `$"{fn("}")}"`.
+                k++;
+                while (k < n && src[k] !== '"' && src[k] !== "\n") {
+                  if (src[k] === "\\") k += 2;
+                  else k++;
+                }
+                if (k < n && src[k] === '"') k++;
+                continue;
+              }
+              if (d === "{" && src[k + 1] === "{") {
+                k += 2;
+                continue;
+              }
+              if (d === "{") {
+                depth++;
+                k++;
+                continue;
+              }
+              if (d === "}") {
+                if (depth > 0) depth--;
+                k++;
+                continue;
+              }
             }
             if (d === '"' && depth === 0) {
               k++;

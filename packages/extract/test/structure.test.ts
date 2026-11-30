@@ -345,3 +345,24 @@ abstract class A : I {
     expect(cls!.methods).toHaveLength(1);
   });
 });
+
+describe("C# string literal lexing regressions", () => {
+  it("does not let an unmatched `{` in a plain string swallow the rest of the line", () => {
+    const p = parseCSharp(
+      `class C { public const string Open = "{"; public int Next { get; set; } }`,
+      "T.cs",
+    );
+    expect(p.warnings).toEqual([]);
+    expect(p.types[0]!.properties.map((prop) => `${prop.name}:${prop.type}`)).toEqual(["Next:int"]);
+  });
+
+  it("keeps brace depth balanced when an interpolated hole contains a quoted brace", () => {
+    const p = parseCSharp(
+      `class C { public string Render(Func<string, string> fn) { var s = $"x {fn("}")} y"; return s; } public int After { get; set; } }`,
+      "T.cs",
+    );
+    expect(p.warnings).toEqual([]);
+    expect(p.types[0]!.methods.map((m) => m.name)).toEqual(["Render"]);
+    expect(p.types[0]!.properties.map((prop) => prop.name)).toEqual(["After"]);
+  });
+});

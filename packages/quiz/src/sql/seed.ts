@@ -1,4 +1,4 @@
-import { DatabaseSync } from "./driver.js";
+import { DatabaseSync, sqliteConstants } from "./driver.js";
 import type { DatabaseSync as Db } from "node:sqlite";
 import type { Entity, EntityGraph, Property } from "@psq/schema";
 import { DEFAULT_SEED, rng, type Rng } from "../rng.js";
@@ -354,6 +354,24 @@ export function materialize(g: EntityGraph, opts: SeedOptions = {}): SeededDb {
     keysOf.set(e.name, inserted);
     rowCounts.set(e.name, inserted.length);
   }
+
+  // Lock the seeded database down before handing it to the grader.
+  // PRAGMA query_only prevents writes; enableDefensive blocks schema/corrupt-file
+  // tricks; the positive-allowlist authorizer is the real wall — even a query
+  // that somehow got past `refuse()` cannot INSERT, UPDATE, DELETE, ATTACH,
+  // run PRAGMAs, or spin a recursive CTE inside SQLite.
+  db.exec("PRAGMA query_only = ON;");
+  db.enableDefensive(true);
+  db.setAuthorizer((actionCode) => {
+    if (
+      actionCode === sqliteConstants.SQLITE_SELECT ||
+      actionCode === sqliteConstants.SQLITE_READ ||
+      actionCode === sqliteConstants.SQLITE_FUNCTION
+    ) {
+      return sqliteConstants.SQLITE_OK;
+    }
+    return sqliteConstants.SQLITE_DENY;
+  });
 
   return {
     db,

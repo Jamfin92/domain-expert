@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import express from "express";
 import { createApp } from "@psq/server";
+import { formatEditorTarget, resolveAllowedEditorPath } from "./open-path.js";
 
 /**
  * The desktop shell.
@@ -20,6 +21,7 @@ import { createApp } from "@psq/server";
 
 let server: Server | null = null;
 let window: BrowserWindow | null = null;
+let activeWorkspace: ReturnType<typeof createApp>["workspace"] | null = null;
 
 const WEB_DIST = resolve(import.meta.dirname, "../../web/dist");
 /** In development the Vite dev server has hot reload; use it when it is up. */
@@ -27,6 +29,7 @@ const DEV_URL = process.env["PSQ_DEV_URL"] ?? "";
 
 async function startServer(): Promise<string> {
   const { app: api, workspace } = createApp();
+  activeWorkspace = workspace;
   if (existsSync(WEB_DIST)) {
     api.use(express.static(WEB_DIST));
     api.get(/.*/, (_req, res) => res.sendFile(join(WEB_DIST, "index.html")));
@@ -86,8 +89,10 @@ ipcMain.handle("psq:pickFolder", async () => {
 });
 
 ipcMain.handle("psq:openInEditor", async (_event, file: unknown, line: unknown) => {
-  if (typeof file !== "string" || file.length === 0) return false;
-  const target = typeof line === "number" ? `${file}:${line}` : file;
+  const openPaths = activeWorkspace?.list().map((r) => r.path) ?? [];
+  const allowed = resolveAllowedEditorPath(file, openPaths);
+  if (allowed === null) return false;
+  const target = formatEditorTarget(allowed, line);
 
   // Try VS Code's line-aware flag first, then fall back to the OS default,
   // which at least opens the file in whatever is registered for it.
@@ -101,7 +106,7 @@ ipcMain.handle("psq:openInEditor", async (_event, file: unknown, line: unknown) 
   });
   if (ok) return true;
 
-  const err = await shell.openPath(file);
+  const err = await shell.openPath(allowed);
   return err === "";
 });
 

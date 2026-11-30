@@ -86,6 +86,38 @@ describe("SQL sandbox", () => {
     );
     s.close();
   });
+
+  it("blocks bracket-quoted identifier quote-smuggling and recursive CTEs", () => {
+    expect(
+      refuse(`WITH [a'b] AS (SELECT 1) INSERT INTO "Students" DEFAULT VALUES -- '`),
+    ).toMatch(/only read/);
+    expect(
+      refuse(`WITH [a'b] AS (SELECT 1) DELETE FROM "Students" -- '`),
+    ).toMatch(/only read/);
+    expect(
+      refuse(`WITH RECURSIVE r(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM r) SELECT x FROM r`),
+    ).toMatch(/recursive/);
+  });
+
+  it("locks the seeded SQLite connection read-only with an authorizer", () => {
+    const s = materialize(g, { seed: 1, rows: 10 });
+    try {
+      expect(() => s.db.exec(`DELETE FROM "Students"`)).toThrow(/not authorized|readonly/i);
+      expect(() => s.db.exec(`ATTACH DATABASE ':memory:' AS other`)).toThrow(/not authorized/i);
+      expect(() =>
+        s.db.prepare(`WITH RECURSIVE r(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM r) SELECT x FROM r`),
+      ).toThrow(/not authorized/i);
+      // Streaming row cap truncates without failing valid reads.
+      const capped = runQuery(s.db, `SELECT "Id" FROM "Students"`, { maxRows: 3 });
+      expect(capped.ok).toBe(true);
+      if (capped.ok) {
+        expect(capped.rows).toHaveLength(3);
+        expect(capped.truncated).toBe(true);
+      }
+    } finally {
+      s.close();
+    }
+  });
 });
 
 describe("result comparison", () => {

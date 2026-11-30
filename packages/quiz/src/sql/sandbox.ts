@@ -35,8 +35,10 @@ export interface SqlError {
 export type SqlOutcome = SqlResult | SqlError;
 
 export const MAX_ROWS = 5000;
+/** Wall-clock cap for streaming rows out of a candidate query. */
+export const MAX_QUERY_MS = 2000;
 
-/** Remove comments and string literals so keyword checks cannot be smuggled past. */
+/** Remove comments, string literals, and quoted identifiers so keyword checks cannot be smuggled past. */
 function stripNoise(sql: string): string {
   let out = "";
   let i = 0;
@@ -69,6 +71,16 @@ function stripNoise(sql: string): string {
       out += " 'x' ";
       continue;
     }
+    // SQLite supports [bracket]-quoted identifiers (`[a'b]`). Without this
+    // branch a quote inside brackets desyncs the quote scanner above and lets
+    // a trailing write keyword slip through as if it were inside a string.
+    if (c === "[") {
+      i++;
+      while (i < sql.length && sql[i] !== "]") i++;
+      if (i < sql.length) i++;
+      out += " 'x' ";
+      continue;
+    }
     out += c;
     i++;
   }
@@ -98,6 +110,12 @@ export function refuse(sql: string): string | null {
     return `only SELECT and WITH queries can be graded, not ${head ?? "that"}`;
   }
 
+  // Recursive CTEs can spin unbounded loops synchronously on the event loop;
+  // none of psq's graded queries require recursion.
+  if (/\bRECURSIVE\b/i.test(withoutTrailing)) {
+    return "recursive queries are not allowed";
+  }
+
   // `WITH ... INSERT` is valid SQLite. The read-only connection blocks it too,
   // but refusing here keeps the error honest instead of a driver message.
   if (/\b(INSERT|UPDATE|DELETE|REPLACE|ATTACH|DETACH|PRAGMA|VACUUM|CREATE|DROP|ALTER)\b/i.test(withoutTrailing)) {
@@ -109,17 +127,36 @@ export function refuse(sql: string): string | null {
 
 /**
  * Execute a read query against a seeded database.
- * The connection should already be read-only; `refuse` is the primary gate.
+ * The connection is locked read-only with a SELECT/READ/FUNCTION authorizer;
+ * `refuse` is the primary gate, and streaming `iterate()` bounds memory and
+ * wall-clock time without materializing unbounded rows via `all()`.
  */
-export function runQuery(db: DatabaseSync, sql: string): SqlOutcome {
+export function runQuery(
+  db: DatabaseSync,
+  sql: string,
+  opts: { maxRows?: number; timeoutMs?: number } = {},
+): SqlOutcome {
   const reason = refuse(sql);
   if (reason !== null) return { ok: false, error: reason, rejected: true };
 
+  const maxRows = opts.maxRows ?? MAX_ROWS;
+  const timeoutMs = opts.timeoutMs ?? MAX_QUERY_MS;
+  const deadline = Date.now() + timeoutMs;
+
   try {
     const stmt = db.prepare(sql);
-    const all = stmt.all() as Array<Record<string, unknown>>;
-    const truncated = all.length > MAX_ROWS;
-    const rows = truncated ? all.slice(0, MAX_ROWS) : all;
+    const rows: Array<Record<string, unknown>> = [];
+    let truncated = false;
+    for (const row of stmt.iterate()) {
+      if (Date.now() > deadline) {
+        return { ok: false, error: `query timed out after ${timeoutMs}ms`, rejected: false };
+      }
+      if (rows.length >= maxRows) {
+        truncated = true;
+        break;
+      }
+      rows.push(row as Record<string, unknown>);
+    }
     const columns = rows.length > 0 ? Object.keys(rows[0]!) : [];
     return { ok: true, columns, rows, truncated };
   } catch (err) {

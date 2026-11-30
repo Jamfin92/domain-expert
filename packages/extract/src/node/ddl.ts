@@ -1,6 +1,6 @@
 import ts from "typescript";
 import type { Cardinality, Entity, Index, Property, Relation } from "@psq/schema";
-import { DatabaseSync, type Database } from "../sqlite/driver.js";
+import { DatabaseSync, sqliteConstants, type Database } from "../sqlite/driver.js";
 import { conceptKey } from "../names.js";
 import { isTestFile, repoRelative } from "../files.js";
 import type { Warnings } from "../warnings.js";
@@ -19,13 +19,33 @@ import type { Warnings } from "../warnings.js";
 const CREATE_TABLE = /\bCREATE\s+TABLE\b/i;
 
 /**
- * Every keyword a SQLite statement can begin with (sqlite.org/lang.html). A
- * literal is DDL only when its first token, after whitespace and comments, is
- * one of these (P2b F2). Prose that merely MENTIONS "CREATE TABLE" ("No CREATE
- * TABLE statement was found…", a CLI help line) is not executed.
+ * Every keyword a SQLite schema literal can legitimately begin with.
+ * ATTACH and DETACH are deliberately excluded (Rule 8: extraction never
+ * touches external files); the SQLite authorizer in `readTables` enforces
+ * that boundary even when ATTACH appears in a subsequent statement.
  */
 const STATEMENT_START =
-  /^(ALTER|ANALYZE|ATTACH|BEGIN|COMMIT|CREATE|DELETE|DETACH|DROP|END|EXPLAIN|INSERT|PRAGMA|REINDEX|RELEASE|REPLACE|ROLLBACK|SAVEPOINT|SELECT|UPDATE|VACUUM|WITH)\b/i;
+  /^(ALTER|ANALYZE|BEGIN|COMMIT|CREATE|DELETE|DROP|END|EXPLAIN|INSERT|PRAGMA|REINDEX|RELEASE|REPLACE|ROLLBACK|SAVEPOINT|SELECT|UPDATE|VACUUM|WITH)\b/i;
+
+/** In-memory pragmas safe to run while loading DDL or reading schema metadata. */
+const SAFE_DDL_PRAGMAS = new Set([
+  "foreign_keys",
+  "table_info",
+  "index_list",
+  "index_info",
+  "foreign_key_list",
+  "journal_mode",
+  "synchronous",
+  "busy_timeout",
+  "cache_size",
+  "temp_store",
+  "recursive_triggers",
+  "encoding",
+  "case_sensitive_like",
+  "defer_foreign_keys",
+  "legacy_alter_table",
+  "ignore_check_constraints",
+]);
 
 /** Strip leading whitespace, `-- …` line comments and `/* … *\/` block comments. */
 function stripLeading(text: string): string {
@@ -147,6 +167,28 @@ function tableNames(db: Database): string[] {
 /** Run every candidate, attributing each table to the file that declared it. */
 function readTables(candidates: readonly Candidate[], warnings: Warnings): TableRead[] {
   const db = new DatabaseSync(":memory:", { allowExtension: false });
+  db.enableDefensive(true);
+  // Rule 8: extraction is strictly read-only on the host filesystem. Deny
+  // ATTACH/DETACH, virtual tables, recursive CTEs, and non-allowlisted PRAGMAs
+  // inside SQLite itself so an untrusted repo's DDL literal can never open or
+  // create a file on disk.
+  db.setAuthorizer((actionCode, arg1) => {
+    if (
+      actionCode === sqliteConstants.SQLITE_ATTACH ||
+      actionCode === sqliteConstants.SQLITE_DETACH ||
+      actionCode === sqliteConstants.SQLITE_CREATE_VTABLE ||
+      actionCode === sqliteConstants.SQLITE_DROP_VTABLE ||
+      actionCode === sqliteConstants.SQLITE_RECURSIVE
+    ) {
+      return sqliteConstants.SQLITE_DENY;
+    }
+    if (actionCode === sqliteConstants.SQLITE_PRAGMA) {
+      return arg1 !== null && SAFE_DDL_PRAGMAS.has(arg1.toLowerCase())
+        ? sqliteConstants.SQLITE_OK
+        : sqliteConstants.SQLITE_DENY;
+    }
+    return sqliteConstants.SQLITE_OK;
+  });
   const origin = new Map<string, string>();
 
   try {

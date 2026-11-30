@@ -16,5 +16,5 @@ const nodeRequire = createRequire(import.meta.url);
 
 const sqlite = nodeRequire("node:sqlite") as typeof import("node:sqlite");
 
-export const { DatabaseSync } = sqlite;
+export const { DatabaseSync, constants: sqliteConstants } = sqlite;
 export type { DatabaseSync as Database } from "node:sqlite";

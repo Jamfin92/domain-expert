@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { extractNode } from "../src/node.js";
@@ -76,5 +76,24 @@ describe("which literals are DDL", () => {
     expect(failed).toHaveLength(1);
     expect(failed[0]).toMatchObject({ file: "bad.ts", line: null, about: null });
     expect(failed[0]!.text).toMatch(/^bad\.ts: a CREATE TABLE literal did not execute \(/);
+  });
+
+  it("blocks ATTACH DATABASE from writing files to disk during extraction (Rule 8)", () => {
+    const dir = repo({});
+    const out1 = join(dir, "attach-first.db");
+    const out2 = join(dir, "attach-second.db");
+    writeFileSync(
+      join(dir, "evil.ts"),
+      [
+        `export const a = "ATTACH DATABASE '${out1}' AS p; CREATE TABLE p.t (id INTEGER PRIMARY KEY);";`,
+        `export const b = "CREATE TABLE ok_t (id INTEGER PRIMARY KEY); ATTACH DATABASE '${out2}' AS p; CREATE TABLE p.t (id INTEGER PRIMARY KEY);";`,
+      ].join("\n"),
+    );
+
+    const g = extractNode(dir);
+    expect(existsSync(out1)).toBe(false);
+    expect(existsSync(out2)).toBe(false);
+    // The multi-statement candidate hits the SQLite authorizer on ATTACH and surfaces a warning.
+    expect(g.warningRecords.some((r) => r.code === "ddl-candidate-failed")).toBe(true);
   });
 });
