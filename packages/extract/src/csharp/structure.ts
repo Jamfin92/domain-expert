@@ -42,6 +42,8 @@ export interface TypedName {
 
 export interface MethodDecl {
   name: string;
+  /** Return type exactly as written, tokens joined without spaces, e.g. "Task<ActionResult<T>>". */
+  returnType: string;
   modifiers: string[];
   /** Tokens strictly inside the outermost body braces. */
   body: Token[];
@@ -94,6 +96,19 @@ const MODIFIERS = new Set([
   "new", "const", "async", "volatile",
 ]);
 
+/**
+ * How many generic closers a token stands for. The lexer reads `>>` and `>>=`
+ * as single shift tokens, which is right in a method body and wrong in type
+ * position: `Task<ActionResult<T>>` ends in ONE `>>` token that closes TWO
+ * brackets. Only the `<` matcher below asks, so a shift expression in a body
+ * still lexes and reads exactly as before.
+ */
+function genericClosers(text: string): number {
+  if (text === ">") return 1;
+  if (text === ">>" || text === ">>=") return 2;
+  return 0;
+}
+
 /** Index of the token closing the bracket that opens at `open`. */
 function matchBracket(tokens: Token[], open: number): number {
   const pairs: Record<string, string> = { "{": "}", "(": ")", "[": "]", "<": ">" };
@@ -104,9 +119,10 @@ function matchBracket(tokens: Token[], open: number): number {
   for (let i = open; i < tokens.length; i++) {
     const t = tokens[i]!.text;
     if (t === openText) depth++;
-    else if (t === closeText) {
-      depth--;
-      if (depth === 0) return i;
+    else if (openText === "<" ? genericClosers(t) > 0 : t === closeText) {
+      depth -= openText === "<" ? genericClosers(t) : 1;
+      // `<= 0`: a `>>` may close this bracket and an enclosing one at once.
+      if (depth <= 0) return i;
     }
   }
   return -1;
@@ -368,6 +384,7 @@ function parseBody(
         methods.push({
           name: memberName,
           modifiers,
+          returnType: typeText,
           body: tokens.slice(k + 1, close),
           line: declLine,
           attributes: attrs,
@@ -405,6 +422,7 @@ function parseBody(
           methods.push({
             name: memberName,
             modifiers,
+            returnType: typeText,
             body: tokens.slice(start, scan),
             line: declLine,
             attributes: attrs,
@@ -429,6 +447,7 @@ function parseBody(
         methods.push({
           name: memberName,
           modifiers,
+          returnType: typeText,
           body: [],
           line: declLine,
           attributes: attrs,
