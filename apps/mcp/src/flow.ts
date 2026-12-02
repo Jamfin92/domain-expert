@@ -1,12 +1,13 @@
-import {
-  areasFor, callSite, flowFor, reachedEntities, routeFlow, DEFAULT_FLOW_DEPTH, FLOW_NODE_CAP, INLINE_METHOD,
-} from "@psq/graph";
+import { areasFor, callSite, reachedEntities, FLOW_NODE_CAP, INLINE_METHOD } from "@psq/graph";
 import type { Flow } from "@psq/graph";
-import type { EntityGraph, Route } from "@psq/schema";
-import { cap, cite, cmp } from "./common.js";
+import { rawRoute } from "@psq/explain";
+import type { EntityGraph } from "@psq/schema";
+import { cap, cite } from "./common.js";
 
 // Moved to `@psq/graph` so the flow tool and journeys read one implementation.
 export { reachedEntities, type Reached } from "@psq/graph";
+// Moved to `@psq/explain` (the single definition) so the CLI renders the same walkthrough.
+export { rawRoute, findFlow, type FlowTarget } from "@psq/explain";
 
 /**
  * Views over the graph's flow and areas, shared by the tools and the brief so
@@ -16,8 +17,6 @@ export { reachedEntities, type Reached } from "@psq/graph";
 export const FLOW_CAP = { nodes: FLOW_NODE_CAP, areas: 40, routesPerArea: 15, entitiesPerArea: 30, edges: 60, evidence: 5, unassigned: 30 } as const;
 
 export const INLINE = INLINE_METHOD;
-
-export const rawRoute = (r: Pick<Route, "method" | "path">): string => `${r.method} ${r.path}`;
 
 export const unresolvedTotal = (g: EntityGraph): number =>
   (g.unresolvedCalls ?? []).reduce((n, u) => n + u.count, 0);
@@ -62,49 +61,6 @@ export function flowView(g: EntityGraph, f: Flow, extra: Record<string, unknown>
         "method (including an interface member); `inferred` = an implementer reached by interface dispatch.",
     ],
   };
-}
-
-export type FlowTarget =
-  | { ok: true; flow: Flow; route: Route | null }
-  | { ok: false; error: string };
-
-export function findFlow(
-  g: EntityGraph,
-  args: { route?: string; handler?: { type: string; method: string }; maxDepth?: number },
-): FlowTarget {
-  const opts = { maxDepth: args.maxDepth ?? DEFAULT_FLOW_DEPTH };
-  if ((args.route === undefined) === (args.handler === undefined)) {
-    return { ok: false, error: "Pass exactly one of `route` (\"GET /path\" or just the path) or `handler` ({type, method})." };
-  }
-  if (args.route !== undefined) {
-    const want = args.route.trim();
-    const hits = g.routes.filter((r) => rawRoute(r) === want || r.path === want);
-    if (hits.length === 0) return { ok: false, error: `No route "${want}". Use the routes tool to list them.` };
-    if (hits.length > 1) {
-      return { ok: false, error: `"${want}" matches ${hits.length} routes (${hits.map(rawRoute).join(", ")}); pass "METHOD path".` };
-    }
-    const route = hits[0]!;
-    const flow = routeFlow(g, route, opts);
-    if (!flow) return { ok: false, error: `Route "${rawRoute(route)}" has no handler psq could name, so there is nothing to follow.` };
-    return { ok: true, flow, route };
-  }
-  const { type, method } = args.handler!;
-  const routes = g.routes.filter((r) => r.handler?.type === type && r.handler.method === method);
-  const files = new Set<string>(routes.map((r) => r.handler!.file));
-  if (files.size === 0) {
-    for (const c of g.calls ?? []) if (c.from.type === type && c.from.method === method) files.add(c.from.file);
-  }
-  if (files.size === 0) {
-    for (const r of g.entityRefs) if (r.type === type && r.method === method) files.add(r.file);
-  }
-  if (files.size === 0) return { ok: false, error: `No method ${type}.${method} is known to the graph (no route handler, call or entity mention).` };
-  if (files.size > 1) {
-    return { ok: false, error: `${type}.${method} is declared in ${files.size} files (${[...files].sort(cmp).join(", ")}); pass \`route\` instead.` };
-  }
-  const file = [...files][0]!;
-  const h = routes.find((r) => r.handler!.file === file)?.handler;
-  const flow = flowFor(g, { type, method, file, ...(h ? { line: h.line } : {}) }, opts);
-  return { ok: true, flow, route: routes[0] ?? null };
 }
 
 // ---------------------------------------------------------------------------

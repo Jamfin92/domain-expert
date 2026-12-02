@@ -103,6 +103,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.1
         version: 1.32.1(zod@3.25.76)
+      '@psq/explain':
+        specifier: workspace:*
+        version: link:../../packages/explain
       '@psq/extract':
         specifier: workspace:*
         version: link:../../packages/extract
@@ -191,6 +194,19 @@ importers:
       vite:
         specifier: ^8.2.2
         version: 8.2.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)
+
+  packages/explain:
+    dependencies:
+      '@psq/graph':
+        specifier: workspace:*
+        version: link:../graph
+      '@psq/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      '@psq/extract':
+        specifier: workspace:*
+        version: link:../extract
 
   packages/extract:
     dependencies:
