@@ -88,6 +88,8 @@ pnpm psq explain --repo <path> [--area <key>] [--depth <0-10>] [--out <file>]
 `@psq/explain`), so its pointers name MCP tools (`flow {"route":…}`,
 `walkthrough {"area":…}`, `client_calls`); from the CLI, follow an area with
 `--area <key>`. A bad `--area`, `--depth` or a flag with no value exits 2.
+A `--repo` that is missing or not a directory exits 2 before anything is read.
+The server serves the same journeys as data: `GET /api/repos/:id/journeys` (an index of areas, counts and gaps; `?area=<key>` for one area's journeys; `?depth=0-10`).
 
 Warnings print one per line tagged with their code (`[route-conventional] …`),
 followed by a `by code:` count line when there are two or more.

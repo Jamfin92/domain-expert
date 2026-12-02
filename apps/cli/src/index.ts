@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline/promises";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { checkArea, identityFor, renderWalkthrough, repoNameOf } from "@psq/explain";
 import { byCode, extract, recordsOf, EXTRACTOR_VERSION } from "@psq/extract";
@@ -231,6 +231,11 @@ async function main(): Promise<void> {
         process.exit(2);
       }
       const repo = repoArg();
+      // A missing path would otherwise extract to an empty graph and print an empty-looking walkthrough.
+      if (!existsSync(repo) || !statSync(repo).isDirectory()) {
+        console.error(`psq: --repo ${repo} is not a directory`);
+        process.exit(2);
+      }
       const g = buildGraph(repo);
       if (area !== undefined) {
         try {

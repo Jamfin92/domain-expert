@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -110,6 +110,22 @@ describe("psq explain", () => {
     expect(r.stdout).toBe(`wrote ${file}\n`);
     expect(readFileSync(file, "utf8")).toBe(plain.stdout);
   }, CLI_TIMEOUT);
+
+  it("refuses a --repo that is missing or not a directory with exit 2, and still prints a real one", () => {
+    const dir = mkdtempSync(resolve(tmpdir(), "psq-cli-explain-"));
+    tmps.push(dir);
+    const file = resolve(dir, "not-a-dir.txt");
+    writeFileSync(file, "x");
+    for (const bad of ["/nonexistent/x", file]) {
+      const r = psq("--repo", bad);
+      expect(r.status, bad).toBe(2);
+      expect(r.stdout, bad).toBe("");
+      expect(r.stderr, bad).toContain(`psq: --repo ${bad} is not a directory`);
+    }
+    const ok = psq("--repo", ROUTES);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toBe(inProcess(ROUTES));
+  }, CLI_TIMEOUT * 2);
 
   it("exits 0 on a repo with no routes and says so", () => {
     const r = psq("--repo", NO_ROUTES);
