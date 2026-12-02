@@ -572,6 +572,37 @@ describe("journeys over HTTP", () => {
     expect(empty.body.error).toBe(`No area "". Areas: ${keys.join(", ")}.`);
     const repeated = await journeysQ(id, `?area=${keys[0]}&area=${keys[1]}`);
     expect(repeated.status).toBe(400);
+    // The dedicated guard's own message, not checkArea's "No area ..." fallthrough.
+    expect(repeated.body).toEqual({ error: "Give at most one ?area=." });
+    const repeatedDepth = await journeysQ(id, "?depth=1&depth=2");
+    expect(repeatedDepth.status).toBe(400);
+    expect(repeatedDepth.body).toEqual({ error: "?depth= must be an integer from 0 to 10." });
+  });
+
+  it("serves an area key containing ':' and '/' when URL-encoded", async () => {
+    // No fixture has such a key naturally: `areaOfRoute` gives `dir:<handler dir>`
+    // only to a route with no usable path segment. Alter one opened route so it does.
+    const id = await openPath(ROUTES);
+    const g = workspace.get(id)!.graph;
+    const route = g.routes.find((r) => r.handler && r.handler.file.startsWith("Controllers/"))!;
+    expect(route).toBeDefined();
+    route.path = "/api";
+    route.handler = { ...route.handler!, file: "Controllers/v1/Deep.cs" };
+    const key = "dir:Controllers/v1";
+    expect(areaKeysOf(g)).toContain(key);
+    const expected = JSON.parse(JSON.stringify(journeysOf(g).filter((j) => j.area === key)));
+    expect(expected.length).toBeGreaterThan(0);
+
+    const res = await journeysQ(id, `?area=${encodeURIComponent(key)}`);
+    expect(res.status).toBe(200);
+    expect(res.body.area.key).toBe(key);
+    expect(res.body.journeys).toEqual(expected);
+
+    // Not the raw form's neighbours: a truncated key or a wrong key is refused.
+    for (const wrong of ["dir:Controllers", "dir:Controllers/v1/", "Controllers/v1"]) {
+      const bad = await journeysQ(id, `?area=${encodeURIComponent(wrong)}`);
+      expect(bad.status, wrong).toBe(400);
+    }
   });
 
   it("404s on an unknown repo before validating the query", async () => {
