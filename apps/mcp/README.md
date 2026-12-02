@@ -61,7 +61,7 @@ and may not have your `PATH`. Node 24 or later.
 Every tool takes an optional `repo` (an id from `open_repo`, or a path). It may
 be left out only when exactly one repo is open; with several open, omitting it is an error. Lists are capped and say so (`truncated`).
 
-Thirteen tools and one prompt:
+Fifteen tools and one prompt:
 
 | Tool | Returns |
 | --- | --- |
@@ -78,6 +78,8 @@ Thirteen tools and one prompt:
 | `flow {route? \| handler?, maxDepth?}` | a route or handler followed through resolved calls, hop by hop, with the entities each method mentions; `next` |
 | `areas` | route-derived feature areas with their routes, components and entities, shared entities, and cross-area edges |
 | `brief` | the markdown domain brief |
+| `walkthrough {area?, maxDepth?}` | markdown journeys by area: per route, the client calls psq saw matching it, its handler, the methods psq resolved from it (call-site `file:line` per hop) and the entities they mention, then where trails stop and what psq cannot see; every fact line cites `file:line`, inference is marked; `area` narrows to one area, `maxDepth` (0-10, default 4) bounds the call walk |
+| `guide` | a structured guide (executive summary, areas, entity roles, drift notes, blind spots) tagged `derivedCommentary`, built by the deterministic guide over the current graph snapshot |
 
 | Prompt | Returns |
 | --- | --- |

@@ -2,6 +2,7 @@ import { areasFor, journeysOf, DEFAULT_FLOW_DEPTH, type Journey, type Position }
 import type { EntityGraph } from "@psq/schema";
 import type { Workspace, OpenRepo } from "../../server/src/workspace.js";
 import { INSTRUCTION, provenanceLine } from "./brief.js";
+import { findFlow } from "./flow.js";
 import { LIMITS, blindSpots, cap, cite, headLabel, identityOf } from "./common.js";
 
 /**
@@ -17,7 +18,14 @@ import { LIMITS, blindSpots, cap, cite, headLabel, identityOf } from "./common.j
  */
 
 export const WALKTHROUGH_BUDGET = 20_000;
-const SCALES = [1, 0.5, 0.25, 0.1] as const;
+/**
+ * (journeyCapScale, detailScale) pairs, tried in this order; the first render
+ * that fits wins. The per-area journey cap shrinks more slowly than the
+ * per-journey caller/hop/entity caps, so a real repo keeps more journeys.
+ */
+const SCALE_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [1, 1], [1, 0.5], [0.5, 0.5], [0.5, 0.25], [0.25, 0.25], [0.25, 0.2], [0.2, 0.2], [0.2, 0.1], [0.1, 0.1],
+];
 
 const LIMIT = {
   journeysPerArea: 12, callers: 6, hops: 15, entities: 10, trail: 20, flowPointers: 10, areaKeys: 10,
@@ -29,7 +37,8 @@ export const HOW_TO_READ = [
   "- A journey is one route followed from the client code psq saw calling it, through its handler and the " +
     "methods psq resolved from that handler, to the entities those methods mention.",
   "- `(inferred)` marks a link psq inferred (matched by name, path or reference walk); the repo never states it. " +
-    "`(declared)` marks one the code states.",
+    "`(declared)` marks one the code states. `(inferred component)` marks a component whose `source` is " +
+    "inferred.",
   '- "touches" means the code mentions the entity by name, not that it reads or writes it.',
   `- Limit: ${LIMITS.walkthrough.text}`,
 ] as const;
@@ -48,10 +57,32 @@ interface Ctx {
   area: string | undefined;
   maxDepth: number;
   hasClient: boolean;
+  /** Routes per raw `METHOD path`, counted once over the whole graph. */
+  rawCount: Map<string, number>;
 }
 
 const at = (p: Position): string => cite(p.file, p.line);
-const flowPtr = (j: Journey): string => `flow {"route":"${j.route.method} ${j.route.path}"}`;
+const useFlow = (ctx: Ctx, j: Journey): string => {
+  const p = flowPtr(ctx, j);
+  return p.startsWith("flow cannot") ? p : `use ${p}`;
+};
+const rawOf = (j: Journey): string => `${j.route.method} ${j.route.path}`;
+
+/**
+ * What to point at to follow a journey with the `flow` tool. An unshared
+ * `METHOD path` keeps the route pointer. When two routes share the string the
+ * route form is ambiguous, so use the handler form if `flow` accepts it (it
+ * does when `Type.method` is declared in exactly one file); otherwise say so.
+ */
+function flowPtr(ctx: Ctx, j: Journey): string {
+  const raw = rawOf(j);
+  const n = ctx.rawCount.get(raw) ?? 1;
+  if (n <= 1) return `flow {"route":"${raw}"}`;
+  if (!j.handler.inline && findFlow(ctx.g, { handler: { type: j.handler.type, method: j.handler.method } }).ok) {
+    return `flow {"handler":{"type":"${j.handler.type}","method":"${j.handler.method}"}}`;
+  }
+  return `flow cannot pick this route: ${n} routes share "${raw}"`;
+}
 
 export function renderWalkthrough(ws: Workspace, repo: OpenRepo, args: WalkthroughArgs = {}): string {
   const g = repo.graph;
@@ -75,11 +106,12 @@ export function renderWalkthrough(ws: Workspace, repo: OpenRepo, args: Walkthrou
     area: args.area,
     maxDepth,
     hasClient: g.clientCalls.length > 0 || g.components.length > 0,
+    rawCount: g.routes.reduce((m, r) => m.set(`${r.method} ${r.path}`, (m.get(`${r.method} ${r.path}`) ?? 0) + 1), new Map<string, number>()),
   };
 
   let out = "";
-  for (const scale of SCALES) {
-    out = renderAt(ctx, scale, undefined);
+  for (const [journeyScale, detailScale] of SCALE_PAIRS) {
+    out = renderAt(ctx, journeyScale, detailScale, undefined);
     if (out.length <= WALKTHROUGH_BUDGET) return out;
   }
   // Still over at the smallest scale: cut the areas shown (whole repo) or the
@@ -89,15 +121,18 @@ export function renderWalkthrough(ws: Workspace, repo: OpenRepo, args: Walkthrou
   let hi = units;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (renderAt(ctx, 0.1, mid).length <= WALKTHROUGH_BUDGET) lo = mid;
+    if (renderAt(ctx, 0.1, 0.1, mid).length <= WALKTHROUGH_BUDGET) lo = mid;
     else hi = mid - 1;
   }
-  return renderAt(ctx, 0.1, lo);
+  return renderAt(ctx, 0.1, 0.1, lo);
 }
 
-function renderAt(ctx: Ctx, scale: number, hardCap: number | undefined): string {
+function renderAt(ctx: Ctx, journeyScale: number, detailScale: number, hardCap: number | undefined): string {
   const L = Object.fromEntries(
-    Object.entries(LIMIT).map(([k, v]) => [k, Math.max(1, Math.floor(v * scale))]),
+    Object.entries(LIMIT).map(([k, v]) => [
+      k,
+      Math.max(1, Math.floor(v * (k === "journeysPerArea" ? journeyScale : detailScale))),
+    ]),
   ) as Limits;
   const { g } = ctx;
   const out: string[] = [];
@@ -111,9 +146,10 @@ function renderAt(ctx: Ctx, scale: number, hardCap: number | undefined): string 
     `> ${INSTRUCTION}`,
     "",
   );
-  if (scale < 1) {
+  if (journeyScale < 1 || detailScale < 1) {
     out.push(
-      `> Lists are cut to ${Math.round(scale * 100)}% of their usual length to keep this walkthrough under ` +
+      `> Lists are cut (journeys per area to ${Math.round(journeyScale * 100)}%, callers, hops and entities per ` +
+        `journey to ${Math.round(detailScale * 100)}% of their usual length) to keep this walkthrough under ` +
         `${WALKTHROUGH_BUDGET} characters; every cut says how much it dropped.`,
       "",
     );
@@ -170,7 +206,7 @@ function renderAt(ctx: Ctx, scale: number, hardCap: number | undefined): string 
       } else {
         const ptr = cap(js.slice(shown.items.length), L.flowPointers);
         out.push(
-          `- … ${shown.omitted} more journeys not shown: ${ptr.items.map(flowPtr).join(", ")}` +
+          `- … ${shown.omitted} more journeys not shown: ${ptr.items.map((x) => flowPtr(ctx, x)).join(", ")}` +
             (ptr.omitted > 0 ? `, … and ${ptr.omitted} more` : ""),
         );
       }
@@ -240,7 +276,7 @@ function journeyLines(ctx: Ctx, j: Journey, L: Limits): string[] {
       out.push(
         "  - called from: " +
           (c.component
-            ? `${c.component.name} at ${at(c.component)}, call at ${at(c.call)} — attributed (${c.componentsSource}), `
+            ? `${c.component.name}${c.component.source === "inferred" ? " (inferred component)" : ""} at ${at(c.component)}, call at ${at(c.call)} — attributed (${c.componentsSource}), `
             : `no owning component, call at ${at(c.call)} — `) +
           `matched (${c.matchSource})`,
       );
@@ -269,7 +305,7 @@ function journeyLines(ctx: Ctx, j: Journey, L: Limits): string[] {
             (h.ambiguous ? " (ambiguous)" : ""),
         );
       }
-      if (hs.omitted > 0) out.push(`    - … ${hs.omitted} more hops not shown (use ${flowPtr(j)})`);
+      if (hs.omitted > 0) out.push(`    - … ${hs.omitted} more hops not shown (${useFlow(ctx, j)})`);
       if (j.omittedNodes > 0) out.push(`    - … ${j.omittedNodes} more walked methods not listed (the flow view lists at most 200)`);
     }
     if (j.unresolvedCalls > 0) out.push(`  - unresolved calls: ${j.unresolvedCalls}`);
@@ -287,7 +323,7 @@ function journeyLines(ctx: Ctx, j: Journey, L: Limits): string[] {
           (e.ambiguous ? " (ambiguous)" : ""),
       );
     }
-    if (es.omitted > 0) out.push(`    - … ${es.omitted} more entities not shown (use ${flowPtr(j)})`);
+    if (es.omitted > 0) out.push(`    - … ${es.omitted} more entities not shown (${useFlow(ctx, j)})`);
   }
   return out;
 }

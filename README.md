@@ -98,8 +98,9 @@ that says what was looked for.
 `apps/mcp` is a stdio [MCP](https://modelcontextprotocol.io) server that lets
 Claude Code or Claude Desktop ask psq about a repo — areas, routes, client-call
 wiring, where an entity is mentioned, journeys from UI call to entity (the
-`walkthrough` tool), what psq could not see — instead of guessing. Every answer is read from the graph and cites `file:line`. Setup and
-an example conversation are in [`apps/mcp/README.md`](apps/mcp/README.md).
+`walkthrough` tool), what psq could not see — instead of guessing. Every answer is read from
+the graph and cites `file:line`. Setup and an example conversation are in
+[`apps/mcp/README.md`](apps/mcp/README.md).
 
 ## The app
 

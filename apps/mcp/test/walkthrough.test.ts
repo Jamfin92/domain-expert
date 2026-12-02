@@ -101,7 +101,7 @@ describe("walkthrough: journeys rendered with cites", () => {
     const first = block.slice(block.indexOf("- `"), block.indexOf("\n- `", block.indexOf("- `") + 1));
     expect(lines(first)).toEqual([
       "- `GET /api/Gadgets/{id}` — route at Controllers/GadgetsController.cs:19 (attribute)",
-      "  - called from: GadgetPage at web/GadgetPage.tsx:4, call at web/GadgetPage.tsx:9 — attributed (declared), matched (inferred)",
+      "  - called from: GadgetPage (inferred component) at web/GadgetPage.tsx:4, call at web/GadgetPage.tsx:9 — attributed (declared), matched (inferred)",
       "  - handler: GadgetsController.Get at Controllers/GadgetsController.cs:20",
       "  - calls:",
       "    - 1 · GadgetService.Assemble (Services/GadgetService.cs:17) · called at Controllers/GadgetsController.cs:20 (inferred)",
@@ -177,8 +177,8 @@ describe("walkthrough: inference marking", () => {
     for (const l of called) expect(l).toMatch(/matched \(inferred\)$/);
     expect(called.filter((l) => l.includes("attributed (declared)"))).toHaveLength(4);
     expect(called.filter((l) => l.includes("attributed (inferred)"))).toEqual([
-      "  - called from: Card at src/components/admin/Card.tsx:11, call at src/lib/save-card.ts:7 — attributed (inferred), matched (inferred)",
-      "  - called from: Card at src/components/shop/Card.tsx:11, call at src/lib/save-card.ts:7 — attributed (inferred), matched (inferred)",
+      "  - called from: Card (inferred component) at src/components/admin/Card.tsx:11, call at src/lib/save-card.ts:7 — attributed (inferred), matched (inferred)",
+      "  - called from: Card (inferred component) at src/components/shop/Card.tsx:11, call at src/lib/save-card.ts:7 — attributed (inferred), matched (inferred)",
     ]);
   });
 
@@ -295,15 +295,123 @@ describe("walkthrough: budget and omissions", () => {
     expect(pointers.length + rest).toBe(151 - shown);
   });
 
-  it("cuts whole areas when the smallest scale is still over budget", () => {
-    const many = Array.from({ length: 400 }, (_, i): [string, number] => [`area${String(i).padStart(3, "0")}`, 1]);
+  it("cuts whole areas when the smallest scale is still over budget, counting areas and journeys apart", () => {
+    // SYNTHETIC: 400 areas with 1-3 journeys each (i % 3 + 1), so omitted areas and omitted journeys differ.
+    const per = (i: number): number => (i % 3) + 1;
+    const many = Array.from({ length: 400 }, (_, i): [string, number] => [`area${String(i).padStart(3, "0")}`, per(i)]);
     synthetic(open("mini-aspnet-routes"), many, 1);
     const md = walk();
     expect(md.length).toBeLessThanOrEqual(WALKTHROUGH_BUDGET);
     const shownAreas = (journeysPart(md).match(/^### /gm) ?? []).length;
     expect(shownAreas).toBeGreaterThan(0);
     expect(shownAreas).toBeLessThan(400);
-    expect(md).toContain(`- … ${400 - shownAreas} more areas (${400 - shownAreas} journeys) not shown (use walkthrough {"area":"<key>"} with one of: `);
+    // The areas shown are the first ones, in key order.
+    let omittedJourneys = 0;
+    for (let i = shownAreas; i < 400; i++) omittedJourneys += per(i);
+    expect(omittedJourneys).not.toBe(400 - shownAreas);
+    expect(md).toContain(
+      `- … ${400 - shownAreas} more areas (${omittedJourneys} journeys) not shown (use walkthrough {"area":"<key>"} with one of: `,
+    );
     expect(md).toContain("## What psq cannot see");
+  });
+});
+
+describe("walkthrough: scale pairs", () => {
+  /** SYNTHETIC: 5 areas of 30 routes, `callers` callers each, no entities. */
+  const setup = (callers: number): void => synthetic(open("mini-aspnet-routes"), ["a", "b", "c", "d", "e"].map((k): [string, number] => [k, 30]), callers);
+
+  it("shrinks the per-journey lists before the per-area journey cap", () => {
+    setup(12);
+    const md = walk();
+    expect(md.length).toBeLessThanOrEqual(WALKTHROUGH_BUDGET);
+    const note = lines(md).find((l) => l.startsWith("> Lists are cut"))!;
+    // (0.5, 0.25) is the pair that fit: 6 journeys per area, 1 caller each. (0.5, 0.5) was tried first and did not fit.
+    expect(note).toContain("journeys per area to 50%");
+    expect(note).toContain("journey to 25% of");
+    for (const k of ["a", "b", "c", "d", "e"]) {
+      const block = areaBlock(md, k);
+      expect(journeyLines(block), k).toHaveLength(6);
+      expect(block).toContain("- … 24 more journeys not shown in this area");
+    }
+    expect(lines(md).filter((l) => l.startsWith("  - called from:") && l.includes("call at")).length).toBe(30);
+  });
+});
+
+describe("walkthrough: components marked inferred", () => {
+  it("marks an inferred component and leaves a declared one plain", () => {
+    // SYNTHETIC: one component, once with source inferred and once declared.
+    for (const [source, marked] of [["inferred", true], ["declared", false]] as const) {
+      const g = open("mini-aspnet-routes");
+      addCaller(g);
+      g.components[0]!.source = source;
+      const md = walk();
+      const line = lines(md).find((l) => l.includes("called from: GadgetPage"))!;
+      expect(line.startsWith("  - called from: GadgetPage" + (marked ? " (inferred component)" : "") + " at web/GadgetPage.tsx:4"), source).toBe(true);
+      expect(md.includes("GadgetPage (inferred component)"), source).toBe(marked);
+      ctx.workspace.closeAll();
+      ctx = { workspace: new Workspace() };
+    }
+  });
+});
+
+describe("walkthrough: routes sharing METHOD path", () => {
+  // SYNTHETIC: three pairs of routes sharing "GET /api/s/<n>"; each handler mentions 12 entities,
+  // so "more entities not shown" prints a pointer for it (the cap is 10).
+  const SHARED: Array<[path: string, file: string, type: string, method: string]> = [
+    ["/api/s/one", "S/OneA.cs", "Solo", "Go"], // Solo.Go is declared in one file only
+    ["/api/s/one", "S/OneB.cs", "Twin", "Run"],
+    ["/api/s/two", "S/TwoA.cs", "Twin", "Run"], // Twin.Run is declared in two files
+    ["/api/s/two", "S/TwoB.cs", "Other", "Eh"],
+  ];
+  const build = (): EntityGraph => {
+    const g = open("mini-aspnet-routes");
+    g.routes.length = 0;
+    g.clientCalls.length = 0;
+    g.components.length = 0;
+    g.entityRefs.length = 0;
+    delete g.calls;
+    SHARED.forEach(([path, file, type, method], i) => {
+      g.routes.push({ method: "GET", path, file, line: 3, source: "attribute", handler: { type, method, file, line: 4 } });
+      for (let e = 0; e < 12; e++) {
+        g.entityRefs.push({ entity: `Ent${String(e).padStart(2, "0")}`, file, line: 10 + i + e, type, method, via: "type", source: "inferred" } as never);
+      }
+    });
+    return g;
+  };
+
+  it("prints a handler pointer that flow accepts, or says flow cannot pick the route", () => {
+    const g = build();
+    const md = walk();
+    const block = lines(md).filter((l) => l.includes("more entities not shown"));
+    expect(block).toHaveLength(4);
+    // one/A: handler Solo.Go is in one file: a pointer the flow tool resolves.
+    const solo = '(use flow {"handler":{"type":"Solo","method":"Go"}})';
+    expect(block.filter((l) => l.includes(solo))).toHaveLength(1);
+    // Parse the printed pointer back and call the real tool with it.
+    const printed = /flow (\{"handler":\{"type":"Solo","method":"Go"\}\})/.exec(md)![1]!;
+    const flow = tools.flow.run(ctx, JSON.parse(printed)) as Json;
+    expect(JSON.stringify(flow)).toContain("Solo");
+    expect(JSON.stringify(flow)).toContain("S/OneA.cs");
+    // one/B and two/A: Twin.Run is in two files; two/B: Other.Eh is in one file.
+    expect(block.filter((l) => l.includes('(flow cannot pick this route: 2 routes share "GET /api/s/one")'))).toHaveLength(1);
+    expect(block.filter((l) => l.includes('(flow cannot pick this route: 2 routes share "GET /api/s/two")'))).toHaveLength(1);
+    expect(block.filter((l) => l.includes('(use flow {"handler":{"type":"Other","method":"Eh"}})'))).toHaveLength(1);
+    expect(md).not.toContain('flow {"route":"GET /api/s/');
+    // The route form really is a dead end, and Twin.Run really cannot be picked by handler.
+    expect(() => tools.flow.run(ctx, { route: "GET /api/s/one" })).toThrow(/matches 2 routes/);
+    expect(() => tools.flow.run(ctx, { handler: { type: "Twin", method: "Run" } })).toThrow(/declared in 2 files/);
+    expect(g.routes).toHaveLength(4);
+  });
+
+  it("leaves the pointer of an unshared route as the route form", () => {
+    const g = build();
+    g.routes.push({
+      method: "GET", path: "/api/s/solo", file: "S/Solo.cs", line: 3, source: "attribute",
+      handler: { type: "Lone", method: "Get", file: "S/Solo.cs", line: 4 },
+    });
+    for (let e = 0; e < 12; e++) {
+      g.entityRefs.push({ entity: `Ent${String(e).padStart(2, "0")}`, file: "S/Solo.cs", line: 10 + e, type: "Lone", method: "Get", via: "type", source: "inferred" } as never);
+    }
+    expect(walk()).toContain('more entities not shown (use flow {"route":"GET /api/s/solo"})');
   });
 });
