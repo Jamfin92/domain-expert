@@ -6,6 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import request from "supertest";
 import type { Express } from "express";
 import { EntitySearchResult } from "@psq/schema";
+import { areaKeysOf, blindSpots, repoGaps, HOW_TO_READ } from "@psq/explain";
+import { areasFor, journeysOf, DEFAULT_FLOW_DEPTH } from "@psq/graph";
 import { createApp } from "../src/app.js";
 import { Workspace } from "../src/workspace.js";
 import { MINI_EFCORE, MINI_EFCORE_REFS, MINI_FULLSTACK, MINI_FULLSTACK_REACT, MINI_NODE } from "../../../test/fixtures.js";
@@ -151,7 +153,7 @@ describe("graph endpoints", () => {
     // `search` belongs in this loop, with no query string, because the repo
     // lookup runs BEFORE `q` validation: an unknown repo is unknown whatever
     // the query says, so 404 beats 400.
-    for (const path of ["graph", "layout", "layout3d", "mermaid", "questions", "selftest", "search"]) {
+    for (const path of ["graph", "layout", "layout3d", "mermaid", "questions", "selftest", "search", "journeys"]) {
       expect((await request(app).get(`/api/repos/deadbeef/${path}`)).status, path).toBe(404);
     }
   });
@@ -436,6 +438,169 @@ describe("areas and route flow", () => {
         const res = await request(gated.app).get(`/api/repos/x/${p}`);
         expect(res.status, p).toBe(401);
       }
+    } finally {
+      gated.workspace.closeAll();
+    }
+  });
+});
+
+describe("journeys over HTTP", () => {
+  const FIX = resolve(dirname(fileURLToPath(import.meta.url)), "../../../test/fixtures");
+  const ROUTES = join(FIX, "mini-aspnet-routes");
+  const TYPES_ONLY = join(FIX, "mini-types-only");
+  type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+  async function openPath(path: string): Promise<string> {
+    const res = await request(app).post("/api/repos").send({ path });
+    expect(res.status, path).toBe(201);
+    return res.body.repo.id as string;
+  }
+  const journeysQ = (id: string, qs = "") => request(app).get(`/api/repos/${id}/journeys${qs}`);
+
+  it("serves an index whose counts equal journeysOf, over every areasFor area", async () => {
+    for (const path of [MINI_FULLSTACK_REACT, ROUTES, MINI_FULLSTACK]) {
+      const id = await openPath(path);
+      const g = workspace.get(id)!.graph;
+      const js = journeysOf(g, { maxDepth: DEFAULT_FLOW_DEPTH });
+      const res = await journeysQ(id);
+      expect(res.status, path).toBe(200);
+      const b = res.body as Json;
+      expect(Object.keys(b).sort()).toEqual(["areas", "cannotSee", "depth", "gaps", "howToRead", "totals"]);
+      expect(b.depth).toBe(DEFAULT_FLOW_DEPTH);
+      expect(b.areas.map((a: Json) => a.key)).toEqual(areaKeysOf(g));
+      const byKey = new Map(areasFor(g).areas.map((a) => [a.key, a]));
+      for (const a of b.areas as Json[]) {
+        const mine = js.filter((j) => j.area === a.key);
+        expect(a).toEqual({
+          key: a.key,
+          label: byKey.get(a.key)!.label,
+          basis: byKey.get(a.key)!.basis,
+          journeys: mine.length,
+          withCallers: mine.filter((j) => j.callers.length > 0).length,
+        });
+      }
+      expect(b.totals).toEqual({
+        journeys: js.length,
+        withCallers: js.filter((j) => j.callers.length > 0).length,
+        cutAtDepth: js.filter((j) => j.truncatedByDepth).length,
+        touchNone: js.filter((j) => j.entities.length === 0).length,
+      });
+      expect(b.gaps).toEqual(JSON.parse(JSON.stringify(repoGaps(g))));
+      expect(b.cannotSee).toEqual(blindSpots(g));
+      expect(b.howToRead).toEqual([...HOW_TO_READ]);
+      // No journey bodies in the index.
+      expect(JSON.stringify(b)).not.toContain('"hops"');
+    }
+  });
+
+  it("lists an area with 0 journeys in the index", async () => {
+    // mini-fullstack: `health` is an area (areasFor) with no journey.
+    const id = await openPath(MINI_FULLSTACK);
+    const g = workspace.get(id)!.graph;
+    const js = journeysOf(g);
+    const empty = areaKeysOf(g).filter((k) => !js.some((j) => j.area === k));
+    expect(empty.length).toBeGreaterThan(0);
+    const res = await journeysQ(id);
+    for (const k of empty) {
+      expect(res.body.areas.find((a: Json) => a.key === k), k).toMatchObject({ journeys: 0, withCallers: 0 });
+    }
+  });
+
+  it("counts withCallers from callers, not hops, and the backend-only gaps", async () => {
+    // mini-aspnet-routes has journeys with hops and none with callers.
+    const id = await openPath(ROUTES);
+    const g = workspace.get(id)!.graph;
+    const js = journeysOf(g);
+    expect(js.some((j) => j.hops.length > 0)).toBe(true);
+    const res = await journeysQ(id);
+    expect(res.body.totals.withCallers).toBe(0);
+    expect(res.body.gaps).toEqual({ noEntities: null, noClientCode: true, noRoutes: false });
+    // And a repo where callers exist counts them.
+    const id2 = await openPath(MINI_FULLSTACK_REACT);
+    expect((await journeysQ(id2)).body.totals.withCallers).toBeGreaterThan(0);
+  });
+
+  it("?area= returns that area's journeys exactly as journeysOf does, and no others", async () => {
+    const id = await openPath(ROUTES);
+    const g = workspace.get(id)!.graph;
+    const js = journeysOf(g);
+    const nonEmpty = areaKeysOf(g).filter((k) => js.some((j) => j.area === k));
+    expect(nonEmpty.length).toBeGreaterThanOrEqual(2);
+    for (const key of nonEmpty) {
+      const res = await journeysQ(id, `?area=${encodeURIComponent(key)}`);
+      expect(res.status, key).toBe(200);
+      expect(Object.keys(res.body).sort()).toEqual(["area", "depth", "journeys"]);
+      const a = areasFor(g).areas.find((x) => x.key === key)!;
+      expect(res.body.area).toEqual({ key, label: a.label, basis: a.basis });
+      expect(res.body.journeys).toEqual(JSON.parse(JSON.stringify(js.filter((j) => j.area === key))));
+      expect(res.body.journeys.every((j: Json) => j.area === key)).toBe(true);
+      expect(res.body.journeys.length).toBeLessThan(js.length);
+    }
+  });
+
+  it("accepts depth=0, which changes hop counts, and refuses bad depths", async () => {
+    const id = await openPath(ROUTES);
+    const g = workspace.get(id)!.graph;
+    const withHops = journeysOf(g).find((j) => j.hops.some((h) => h.depth > 0))!;
+    expect(withHops).toBeDefined();
+    const q = `?area=${encodeURIComponent(withHops.area)}`;
+    const hops = (b: Json) => b.journeys.reduce((n: number, j: Json) => n + j.hops.length, 0);
+    const def = await journeysQ(id, q);
+    const zero = await journeysQ(id, `${q}&depth=0`);
+    expect(zero.status).toBe(200);
+    expect(zero.body.depth).toBe(0);
+    expect(hops(zero.body)).toBeLessThan(hops(def.body));
+    expect(zero.body.journeys).toEqual(
+      JSON.parse(JSON.stringify(journeysOf(g, { maxDepth: 0 }).filter((j) => j.area === withHops.area))),
+    );
+    expect((await journeysQ(id, "?depth=10")).status).toBe(200);
+    for (const bad of ["?depth=11", "?depth=x", "?depth=", "?depth=1&depth=2", "?depth=-1", "?depth=100"]) {
+      const res = await journeysQ(id, bad);
+      expect(res.status, bad).toBe(400);
+      expect(res.body.error, bad).toMatch(/depth/);
+    }
+  });
+
+  it("refuses an unknown, empty or repeated area", async () => {
+    const id = await openPath(ROUTES);
+    const keys = areaKeysOf(workspace.get(id)!.graph);
+    const unknown = await journeysQ(id, "?area=no-such-area");
+    expect(unknown.status).toBe(400);
+    expect(unknown.body).toEqual({ error: `No area "no-such-area". Areas: ${keys.join(", ")}.` });
+    const empty = await journeysQ(id, "?area=");
+    expect(empty.status).toBe(400);
+    expect(empty.body.error).toBe(`No area "". Areas: ${keys.join(", ")}.`);
+    const repeated = await journeysQ(id, `?area=${keys[0]}&area=${keys[1]}`);
+    expect(repeated.status).toBe(400);
+  });
+
+  it("404s on an unknown repo before validating the query", async () => {
+    for (const qs of ["", "?depth=x", "?area=", "?area=a&area=b"]) {
+      expect((await request(app).get(`/api/repos/deadbeef/journeys${qs}`)).status, qs).toBe(404);
+    }
+  });
+
+  it("carries the coverage reason when the repo has no entities", async () => {
+    // POST /api/repos refuses a graph with no entities, so the web cannot reach
+    // this state today; open it on the injected workspace to pin the shape.
+    const repo = workspace.open(TYPES_ONLY, { allowEmpty: true });
+    const res = await journeysQ(repo.id);
+    expect(res.status).toBe(200);
+    const reason = repo.graph.coverage?.entities.reason;
+    expect(typeof reason).toBe("string");
+    expect(res.body.gaps).toEqual({ noEntities: { reason }, noClientCode: true, noRoutes: true });
+    expect(res.body.areas).toEqual([]);
+    expect(res.body.totals).toEqual({ journeys: 0, withCallers: 0, cutAtDepth: 0, touchNone: 0 });
+  });
+
+  it("inherits the token gate", async () => {
+    const gated = createApp(new Workspace(() => "2026-01-01T00:00:00.000Z"), { token: "s3cret" });
+    try {
+      expect((await request(gated.app).get("/api/repos/x/journeys")).status).toBe(401);
+      expect((await request(gated.app).get("/api/repos/x/journeys?area=a")).status).toBe(401);
+      // With the token, the gate lets it through to the repo lookup.
+      const ok = await request(gated.app).get("/api/repos/x/journeys").set("Authorization", "Bearer s3cret");
+      expect(ok.status).toBe(404);
     } finally {
       gated.workspace.closeAll();
     }

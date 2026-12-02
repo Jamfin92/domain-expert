@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@psq/schema": "workspace:*",
+    "@psq/explain": "workspace:*",
     "@psq/extract": "workspace:*",
     "@psq/graph": "workspace:*",
     "@psq/interpret": "workspace:*",

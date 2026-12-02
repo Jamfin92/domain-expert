@@ -8,7 +8,10 @@ import { SrsStore } from "./srs-store.js";
 import { InterpretStore } from "./interpret-store.js";
 import { buildTaskPacket } from "./packet.js";
 import { drift } from "@psq/extract";
-import { areasFor, refsFor, routeFlow, searchEntities, MATCH_FIELDS } from "@psq/graph";
+import { blindSpots, checkArea, repoGaps, HOW_TO_READ } from "@psq/explain";
+import {
+  areasFor, journeysOf, refsFor, routeFlow, searchEntities, DEFAULT_FLOW_DEPTH, MATCH_FIELDS,
+} from "@psq/graph";
 import { InterpretEngine, type LlmProvider } from "@psq/interpret";
 import { grade } from "@psq/quiz";
 import { RefVia, Section } from "@psq/schema";
@@ -58,6 +61,8 @@ function publicQuestion(q: {
 
 /** Upper bound for `?depth=` on /flow; the walk is breadth-first and deduped, this just keeps input sane. */
 const MAX_FLOW_DEPTH = 20;
+/** Upper bound for `?depth=` on /journeys: the walkthrough's range (MCP tool and `psq explain` both stop at 10). */
+const MAX_JOURNEY_DEPTH = 10;
 
 function fail(res: Response, status: number, message: string): void {
   res.status(status).json({ error: message });
@@ -388,6 +393,83 @@ export function createApp(
         route: { file: r.file, line: r.line },
         flow: routeFlow(repo.graph, r, { maxDepth }),
       })),
+    });
+  }));
+
+  /**
+   * Journeys (`journeysOf`) as data, for the walkthrough tab.
+   *
+   * No `?area=` → the index: every `areasFor` area in `areasFor` order (areas
+   * with 0 journeys included, since the MCP tool and the CLI accept those
+   * keys), per-area and total counts, the repo-level gaps, what psq cannot
+   * see and the fixed "How to read this" lines. No journey bodies.
+   * `?area=<key>` → that area's journeys, as `journeysOf` returns them.
+   *
+   * Guard order as /flow: repo lookup FIRST (404 beats 400), no coercion
+   * (`?area=a&area=b` or `?depth=1&depth=2` is a 400). `depth` is 0..10, the
+   * walkthrough's range; an empty `area=` is a 400, not "no filter".
+   *
+   * Cost: every request recomputes `journeysOf` (a flow walk per route).
+   * Nothing is cached in `Workspace`, the same as /areas and /flow; the MCP
+   * `walkthrough` tool does the same work today.
+   */
+  app.get("/api/repos/:id/journeys", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const g = repo.graph;
+    const rawDepth = req.query["depth"];
+    let depth = DEFAULT_FLOW_DEPTH;
+    if (rawDepth !== undefined) {
+      if (typeof rawDepth !== "string" || !/^\d{1,2}$/.test(rawDepth) || Number(rawDepth) > MAX_JOURNEY_DEPTH) {
+        fail(res, 400, `?depth= must be an integer from 0 to ${MAX_JOURNEY_DEPTH}.`);
+        return;
+      }
+      depth = Number(rawDepth);
+    }
+    const rawArea = req.query["area"];
+    if (rawArea !== undefined && typeof rawArea !== "string") {
+      fail(res, 400, "Give at most one ?area=.");
+      return;
+    }
+    // Throws `No area "x". Areas: …` (→ 400) for an unknown or empty key.
+    const area = rawArea === undefined ? undefined : checkArea(g, rawArea);
+    const journeys = journeysOf(g, { maxDepth: depth });
+    const areas = areasFor(g).areas;
+
+    if (area !== undefined) {
+      const a = areas.find((x) => x.key === area)!;
+      res.json({
+        depth,
+        area: { key: a.key, label: a.label, basis: a.basis },
+        journeys: journeys.filter((j) => j.area === area),
+      });
+      return;
+    }
+
+    res.json({
+      depth,
+      areas: areas.map((a) => {
+        const js = journeys.filter((j) => j.area === a.key);
+        return {
+          key: a.key,
+          label: a.label,
+          basis: a.basis,
+          journeys: js.length,
+          withCallers: js.filter((j) => j.callers.length > 0).length,
+        };
+      }),
+      totals: {
+        journeys: journeys.length,
+        withCallers: journeys.filter((j) => j.callers.length > 0).length,
+        cutAtDepth: journeys.filter((j) => j.truncatedByDepth).length,
+        touchNone: journeys.filter((j) => j.entities.length === 0).length,
+      },
+      gaps: repoGaps(g),
+      cannotSee: blindSpots(g),
+      howToRead: HOW_TO_READ,
     });
   }));
 
