@@ -6,7 +6,7 @@ import { INSTRUCTION } from "../src/brief.js";
 import { createServer } from "../src/server.js";
 import { LIMITS } from "../src/common.js";
 import { tools } from "../src/tools.js";
-import { MINI_EFCORE_REFS, MINI_TYPES_ONLY } from "../../../test/fixtures.js";
+import { MINI_EFCORE_REFS, MINI_FULLSTACK_REACT, MINI_TYPES_ONLY } from "../../../test/fixtures.js";
 
 const workspace = new Workspace();
 afterEach(() => workspace.closeAll());
@@ -86,6 +86,22 @@ describe("psq MCP server over an in-memory transport", () => {
     const msg = prompt.messages[0]!;
     expect(msg.role).toBe("user");
     expect((msg.content as { text: string }).text).toContain(INSTRUCTION);
+  });
+
+  it("serves the walkthrough as markdown and rejects maxDepth 11", async () => {
+    const client = await connect();
+    const opened = JSON.parse(textOf(await client.callTool({ name: "open_repo", arguments: { path: MINI_FULLSTACK_REACT } })));
+    const listed = await client.listTools();
+    expect(listed.tools.find((t) => t.name === "walkthrough")?.inputSchema.properties).toHaveProperty("area");
+    const res = await client.callTool({ name: "walkthrough", arguments: { repo: opened.id, area: "cards", maxDepth: 2 } });
+    expect(res.isError).toBeFalsy();
+    expect(textOf(res)).toContain("# Walkthrough: mini-fullstack-react — area `cards`");
+    expect(textOf(res)).toContain("- `GET /api/cards` — route at server.ts:30 (declared)");
+    const deep = await client.callTool({ name: "walkthrough", arguments: { repo: opened.id, maxDepth: 11 } });
+    expect(deep.isError).toBe(true);
+    const unknown = await client.callTool({ name: "walkthrough", arguments: { repo: opened.id, area: "nope" } });
+    expect(unknown.isError).toBe(true);
+    expect(textOf(unknown)).toContain('No area "nope". Areas: admin, cards.');
   });
 
   it("reports a failure as an error result, not a protocol crash", async () => {

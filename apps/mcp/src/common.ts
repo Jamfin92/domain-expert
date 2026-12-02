@@ -259,6 +259,11 @@ export const LIMITS = {
       "Areas and districts are psq's own grouping (by namespace, directory, component or route " +
       "path segment), not module boundaries the code declares.",
   },
+  walkthrough: {
+    text:
+      "A walkthrough joins only facts psq extracted: where a journey stops (no caller, an unresolved call, " +
+      "the depth cut, an inline handler), psq stopped seeing, which is not proof the code stops there.",
+  },
   entitySearch: {
     text:
       "A miss is not proof of absence: only entity names, table names and property names are " +

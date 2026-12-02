@@ -9,6 +9,7 @@ import type { Route } from "@psq/schema";
 // layout, mermaid) is the existing store of opened repos and is reused as-is.
 import { Workspace, type OpenRepo } from "../../server/src/workspace.js";
 import { renderBrief } from "./brief.js";
+import { renderWalkthrough } from "./walkthrough.js";
 import { areasView, findFlow, flowView } from "./flow.js";
 import {
   cap, cite, cmp, handlerOf, methodKey, segmentOf, blindSpots, identityOf, withLimit, LIMITS,
@@ -682,6 +683,25 @@ export const tools = {
     "runtime",
     { repo: repoArg },
     (ctx, { repo: ref }) => renderBrief(ctx.workspace, resolveRepo(ctx, ref)),
+  ),
+
+  walkthrough: def(
+    "A markdown walkthrough of the app as journeys: per route, the client code psq saw calling it, its " +
+      "handler, the methods psq resolved from it (call-site file:line per hop) and the entities they mention, " +
+      "grouped by area; then where trails stop and what psq cannot see. Every fact line cites file:line; " +
+      "inference is marked. `area` (an area key) narrows it to one area; `maxDepth` (0-10, default 4) bounds " +
+      "the call walk.",
+    "walkthrough",
+    {
+      repo: repoArg,
+      area: z.string().optional().describe("Exact area key (as the areas tool or a whole-repo walkthrough names it)"),
+      maxDepth: z.number().int().min(0).max(10).optional(),
+    },
+    (ctx, { repo: ref, area, maxDepth }) =>
+      renderWalkthrough(ctx.workspace, resolveRepo(ctx, ref), {
+        ...(area !== undefined ? { area } : {}),
+        ...(maxDepth !== undefined ? { maxDepth } : {}),
+      }),
   ),
 
   guide: def(
