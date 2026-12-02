@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { parseCSharp } from "../src/csharp/structure.js";
 import { combineTemplates, readAspNetRoutes, scanUnattributedRouting } from "../src/csharp/routes.js";
 import { linkCalls, normaliseRoutePath } from "../src/node/clients.js";
@@ -203,5 +204,20 @@ describe("route/call path matching", () => {
     const routes = [route("GET", "/api/Widgets/{id}")];
     const calls = [call("POST", "/api/Widgets/*"), call("GET", "/api/Widgets/*/x"), call("GET", "/api/Widgets")];
     expect(linkCalls(routes, calls, new Warnings(), { aspnet: true }).map((c) => c.matches)).toEqual([null, null, null]);
+  });
+});
+
+describe("actions returning nested generics (`>>` closers)", () => {
+  it("routes every action of a controller whose return types end in `>>`", () => {
+    const file = "test/fixtures/mini-aspnet-nested-generics/Controllers/OrdersController.cs";
+    const src = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
+    const r = readAspNetRoutes([parseCSharp(src, file)]);
+    expect(r.warnings.map((w) => w.text)).toEqual([]);
+    expect(r.routes.map((x) => `${x.method} ${x.path} ${x.handler?.method}`).sort()).toEqual([
+      "GET /api/Orders List",
+      "GET /api/Orders/by-customer ByCustomer",
+      "GET /api/Orders/{id} Get",
+      "POST /api/Orders Create",
+    ]);
   });
 });

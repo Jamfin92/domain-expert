@@ -176,6 +176,7 @@ export type WarningCode =
   | "cs-unbalanced-body"
   | "cs-member-not-terminated"
   | "cs-type-header-not-terminated"
+  | "cs-member-skipped"
   | "route-inherited-not-read"
   | "route-area-not-read"
   | "route-template-not-literal"

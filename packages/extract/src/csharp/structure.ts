@@ -42,6 +42,8 @@ export interface TypedName {
 
 export interface MethodDecl {
   name: string;
+  /** Return type exactly as written, tokens joined without spaces, e.g. "Task<ActionResult<T>>". */
+  returnType: string;
   modifiers: string[];
   /** Tokens strictly inside the outermost body braces. */
   body: Token[];
@@ -94,6 +96,19 @@ const MODIFIERS = new Set([
   "new", "const", "async", "volatile",
 ]);
 
+/**
+ * How many generic closers a token stands for. The lexer reads `>>` and `>>=`
+ * as single shift tokens, which is right in a method body and wrong in type
+ * position: `Task<ActionResult<T>>` ends in ONE `>>` token that closes TWO
+ * brackets. Only the `<` matcher below asks, so a shift expression in a body
+ * still lexes and reads exactly as before.
+ */
+function genericClosers(text: string): number {
+  if (text === ">") return 1;
+  if (text === ">>" || text === ">>=") return 2;
+  return 0;
+}
+
 /** Index of the token closing the bracket that opens at `open`. */
 function matchBracket(tokens: Token[], open: number): number {
   const pairs: Record<string, string> = { "{": "}", "(": ")", "[": "]", "<": ">" };
@@ -104,9 +119,10 @@ function matchBracket(tokens: Token[], open: number): number {
   for (let i = open; i < tokens.length; i++) {
     const t = tokens[i]!.text;
     if (t === openText) depth++;
-    else if (t === closeText) {
-      depth--;
-      if (depth === 0) return i;
+    else if (openText === "<" ? genericClosers(t) > 0 : t === closeText) {
+      depth -= openText === "<" ? genericClosers(t) : 1;
+      // `<= 0`: a `>>` may close this bracket and an enclosing one at once.
+      if (depth <= 0) return i;
     }
   }
   return -1;
@@ -264,13 +280,14 @@ function readAttributes(tokens: Token[], i: number): { attrs: AttributeRef[]; ne
   return { attrs, next: n };
 }
 
-/** Parse the members inside a type body. */
+/** Parse the members inside a type body. `typeName` is the enclosing type's, to tell a constructor. */
 function parseBody(
   tokens: Token[],
   from: number,
   to: number,
   warnings: Warnings,
   file: string,
+  typeName: string,
 ): {
   properties: PropertyDecl[];
   methods: MethodDecl[];
@@ -325,9 +342,31 @@ function parseBody(
 
     const nameTok = tokens[afterType];
     if (!nameTok || (nameTok.kind !== "ident" && nameTok.kind !== "keyword")) {
-      // constructors, operators, destructors: skip to the next member boundary
+      // Constructors and destructors land here legitimately (`C(` has no
+      // name after its "type"), and so does anything the reader cannot read.
+      // Skip to the next member boundary either way.
       let b = afterType;
-      while (b < to && tokens[b]!.text !== "{" && tokens[b]!.text !== ";") b++;
+      let hasParams = false;
+      let arrow = false;
+      while (b < to && tokens[b]!.text !== "{" && tokens[b]!.text !== ";") {
+        if (tokens[b]!.text === "(") hasParams = true;
+        if (tokens[b]!.text === "=>") arrow = true;
+        b++;
+      }
+      const hasBody = tokens[b]?.text === "{" || arrow;
+      // Rule 3, warn never guess. A constructor or destructor is exactly the
+      // enclosing type's name followed by `(`; anything else that carried
+      // attributes, or had a parameter list and a body, was a member the
+      // reader dropped — and its routes, calls and entity refs with it.
+      const isCtor = typeText === typeName && nameTok?.text === "(";
+      if (!isCtor && (attrs.length > 0 || (hasParams && hasBody))) {
+        const stoppedAt = nameTok?.text ?? "end of type";
+        warnings.push(
+          "cs-member-skipped",
+          `${file}:${declLine}: member of ${typeName} skipped: could not read the declaration after '${typeText}' (stopped at '${stoppedAt}'); its routes, calls and entity refs were not read`,
+          { file, line: declLine, about: typeName },
+        );
+      }
       if (tokens[b]?.text === "{") {
         const close = matchBracket(tokens, b);
         i = close === -1 ? to : close + 1;
@@ -368,6 +407,7 @@ function parseBody(
         methods.push({
           name: memberName,
           modifiers,
+          returnType: typeText,
           body: tokens.slice(k + 1, close),
           line: declLine,
           attributes: attrs,
@@ -405,6 +445,7 @@ function parseBody(
           methods.push({
             name: memberName,
             modifiers,
+            returnType: typeText,
             body: tokens.slice(start, scan),
             line: declLine,
             attributes: attrs,
@@ -429,6 +470,7 @@ function parseBody(
         methods.push({
           name: memberName,
           modifiers,
+          returnType: typeText,
           body: [],
           line: declLine,
           attributes: attrs,
@@ -632,7 +674,7 @@ export function parseCSharp(src: string, file: string): FileParse {
         const { properties, methods, signatures, fields } =
           keyword === "enum"
             ? { properties: [], methods: [], signatures: [], fields: [] }
-            : parseBody(tokens, k + 1, close, warnings, file);
+            : parseBody(tokens, k + 1, close, warnings, file, name);
         const declared = properties.map((prop) => prop.name);
         types.push({
           name,
