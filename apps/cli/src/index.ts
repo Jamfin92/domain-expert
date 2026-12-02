@@ -2,9 +2,9 @@
 import { createInterface } from "node:readline/promises";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { identityFor, renderWalkthrough, repoNameOf } from "@psq/explain";
+import { checkArea, identityFor, renderWalkthrough, repoNameOf } from "@psq/explain";
 import { byCode, extract, recordsOf, EXTRACTOR_VERSION } from "@psq/extract";
-import { areasFor, invariants, mermaid, degrees, orphans } from "@psq/graph";
+import { invariants, mermaid, degrees, orphans } from "@psq/graph";
 import {
   buildBank as composeBank,
   grade, referenceAnswer, selectQuiz, selftest, materialize,
@@ -233,10 +233,11 @@ async function main(): Promise<void> {
       const repo = repoArg();
       const g = buildGraph(repo);
       if (area !== undefined) {
-        const keys = areasFor(g).areas.map((a) => a.key);
-        if (!keys.includes(area)) {
-          // The walkthrough tool's wording.
-          console.error(`psq: No area "${area}". Areas: ${keys.join(", ") || "(none: psq placed no route in an area)"}.`);
+        try {
+          checkArea(g, area);
+        } catch (err) {
+          // The walkthrough tool's wording, from the shared check.
+          console.error(`psq: ${(err as Error).message}`);
           process.exit(2);
         }
       }

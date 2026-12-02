@@ -9,6 +9,7 @@ export {
 } from "./common.js";
 export { INSTRUCTION, provenanceLine } from "./provenance.js";
 export { rawRoute, findFlow, type FlowTarget } from "./flow.js";
+export { repoGaps, areaKeysOf, checkArea, type RepoGaps } from "./gaps.js";
 export {
   renderWalkthrough, WALKTHROUGH_BUDGET, HOW_TO_READ,
   type WalkthroughArgs, type WalkthroughInput,

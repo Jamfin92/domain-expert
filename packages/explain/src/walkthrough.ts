@@ -1,8 +1,9 @@
-import { areasFor, journeysOf, DEFAULT_FLOW_DEPTH, type Journey, type Position } from "@psq/graph";
+import { journeysOf, DEFAULT_FLOW_DEPTH, type Journey, type Position } from "@psq/graph";
 import type { EntityGraph } from "@psq/schema";
 import { INSTRUCTION, provenanceLine } from "./provenance.js";
 import { findFlow } from "./flow.js";
 import { LIMITS, blindSpots, cap, cite, headLabel, type RenderIdentity } from "./common.js";
+import { checkArea, repoGaps, type RepoGaps } from "./gaps.js";
 
 /**
  * The walkthrough: journeys (`journeysOf`) rendered as markdown. Every fact
@@ -55,7 +56,7 @@ interface Ctx {
   journeys: Journey[];
   area: string | undefined;
   maxDepth: number;
-  hasClient: boolean;
+  gaps: RepoGaps;
   /** Routes per raw `METHOD path`, counted once over the whole graph. */
   rawCount: Map<string, number>;
 }
@@ -93,14 +94,7 @@ export interface WalkthroughInput {
 export function renderWalkthrough(input: WalkthroughInput, args: WalkthroughArgs = {}): string {
   const g = input.graph;
   const maxDepth = args.maxDepth ?? DEFAULT_FLOW_DEPTH;
-  if (args.area !== undefined) {
-    const keys = areasFor(g).areas.map((a) => a.key);
-    if (!keys.includes(args.area)) {
-      throw new Error(
-        `No area "${args.area}". Areas: ${keys.join(", ") || "(none: psq placed no route in an area)"}.`,
-      );
-    }
-  }
+  if (args.area !== undefined) checkArea(g, args.area);
   const all = journeysOf(g, { maxDepth });
   const id = input.identity;
   const ctx: Ctx = {
@@ -111,7 +105,7 @@ export function renderWalkthrough(input: WalkthroughInput, args: WalkthroughArgs
     journeys: args.area === undefined ? all : all.filter((j) => j.area === args.area),
     area: args.area,
     maxDepth,
-    hasClient: g.clientCalls.length > 0 || g.components.length > 0,
+    gaps: repoGaps(g),
     rawCount: g.routes.reduce((m, r) => m.set(`${r.method} ${r.path}`, (m.get(`${r.method} ${r.path}`) ?? 0) + 1), new Map<string, number>()),
   };
 
@@ -173,11 +167,11 @@ function renderAt(ctx: Ctx, journeyScale: number, detailScale: number, hardCap: 
   );
   const stack = stackLine(g);
   if (stack) out.push(stack);
-  if (g.entities.length === 0) {
-    out.push(`no entities psq can see (${g.coverage?.entities.reason ?? "no reason recorded"})`);
+  if (ctx.gaps.noEntities) {
+    out.push(`no entities psq can see (${ctx.gaps.noEntities.reason ?? "no reason recorded"})`);
   }
-  if (!ctx.hasClient) out.push("no client code read");
-  if (g.routes.length === 0) out.push("no routes read");
+  if (ctx.gaps.noClientCode) out.push("no client code read");
+  if (ctx.gaps.noRoutes) out.push("no routes read");
   out.push("");
 
   // 2. How to read this: fixed.
@@ -275,7 +269,7 @@ function journeyLines(ctx: Ctx, j: Journey, L: Limits): string[] {
 
   if (j.callers.length === 0) {
     // Backend-only repos say "no client code read" once in the header instead.
-    if (ctx.hasClient) out.push("  - called from: no client call matched");
+    if (!ctx.gaps.noClientCode) out.push("  - called from: no client call matched");
   } else {
     const cs = cap(j.callers, L.callers);
     for (const c of cs.items) {
