@@ -170,3 +170,6 @@ export function mermaid(g: EntityGraph): string {
   return lines.join("\n");
 }
 export { flowFor, routeFlow, DEFAULT_FLOW_DEPTH, type Flow, type FlowNode, type FlowStart } from "./flow.js";
+export { callSite, entityMentionCite, reachedEntities, FLOW_NODE_CAP, INLINE_METHOD, type Position, type Reached } from "./flow.js";
+export { areaOfRoute, callersOf } from "./areas.js";
+export { journeysOf, type Journey, type JourneyCaller, type JourneyHop, type JourneyEntity } from "./journeys.js";

@@ -1,5 +1,5 @@
 import { byCode, recordsOf } from "@psq/extract";
-import { degrees, orphans, routeFlow, DEFAULT_FLOW_DEPTH } from "@psq/graph";
+import { callersOf, degrees, orphans, routeFlow, DEFAULT_FLOW_DEPTH } from "@psq/graph";
 import { FactSource } from "@psq/schema";
 import type { Coverage, EntityGraph, WarningRecord } from "@psq/schema";
 import type { Workspace, OpenRepo } from "../../server/src/workspace.js";
@@ -213,7 +213,7 @@ function renderAt(ws: Workspace, repo: OpenRepo, scale: number): string {
   if (unmatched.length) out.push(`- ${unmatched.length} client calls match no route`);
   const unowned = g.clientCalls.filter((c) => c.components.length === 0);
   if (unowned.length) out.push(`- ${unowned.length} client calls are attributed to no component`);
-  const called = new Set(g.clientCalls.map((c) => c.matches));
+  const called = callersOf(g);
   const uncalled = g.routes.filter((r) => !called.has(`${r.method} ${r.path}`));
   if (g.clientCalls.length > 0 && uncalled.length) {
     out.push(`- ${uncalled.length} of ${g.routes.length} routes have no client call that psq can see`);

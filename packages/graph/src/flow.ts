@@ -1,4 +1,4 @@
-import type { EntityGraph, Route } from "@psq/schema";
+import type { EntityGraph, FactSource, Route } from "@psq/schema";
 
 /**
  * Follow a C# method through the calls it makes, and say which entities the
@@ -66,6 +66,12 @@ export interface Flow {
 }
 
 export const DEFAULT_FLOW_DEPTH = 4;
+
+/** The most flow nodes a view lists; the rest are counted, not shown. Shared by the flow tool and journeys. */
+export const FLOW_NODE_CAP = 200;
+
+/** `Route.handler.method` of an inline handler (the Express reader's spelling). */
+export const INLINE_METHOD = "<inline>";
 
 function cmp(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -180,4 +186,78 @@ export function routeFlow(
   const h = route.handler;
   if (!h) return null;
   return flowFor(graph, { type: h.type, method: h.method, file: h.file, line: h.line }, opts);
+}
+
+/** A place in the repo: repo-relative file and 1-based line. */
+export interface Position {
+  file: string;
+  line: number;
+}
+
+/**
+ * The call site of the edge that first reached `node`, from its parent on
+ * `node.path`: the smallest line (then file) among the graph's calls from the
+ * parent to `node`, with that edge's provenance. Null for the start node, and
+ * for a node no call edge names (cannot happen for a node `flowFor` reached).
+ */
+export function callSite(g: EntityGraph, node: FlowNode): (Position & { source: FactSource }) | null {
+  if (node.path.length < 2) return null;
+  const parent = node.path[node.path.length - 2]!;
+  const me = node.path[node.path.length - 1]!;
+  let best: (Position & { source: FactSource }) | null = null;
+  for (const c of g.calls ?? []) {
+    if (`${c.from.type}.${c.from.method}` !== parent || `${c.to.type}.${c.to.method}` !== me) continue;
+    if (!best || c.line < best.line || (c.line === best.line && cmp(c.from.file, best.file) < 0)) {
+      best = { file: c.from.file, line: c.line, source: c.source };
+    }
+  }
+  return best;
+}
+
+/**
+ * Where `node`'s method mentions `entity`: the smallest `(file, line)` among
+ * the `EntityRef`s on `(node.type, node.method)` naming it. The join is
+ * `flowFor`'s own (`entitiesOf`): the file narrows the START node only, and
+ * only when the flow's start named one. Null when no ref matches (never for an
+ * entity listed in `node.entities`).
+ */
+export function entityMentionCite(
+  g: EntityGraph,
+  flow: Pick<Flow, "start">,
+  node: Pick<FlowNode, "type" | "method" | "depth">,
+  entity: string,
+): (Position & { source: FactSource }) | null {
+  const file = node.depth === 0 ? flow.start.file : undefined;
+  let best: (Position & { source: FactSource }) | null = null;
+  for (const r of g.entityRefs) {
+    if (r.entity !== entity || r.type !== node.type || r.method !== node.method) continue;
+    if (file !== undefined && r.file !== file) continue;
+    if (!best || cmp(r.file, best.file) < 0 || (r.file === best.file && r.line < best.line)) {
+      best = { file: r.file, line: r.line, source: r.source };
+    }
+  }
+  return best;
+}
+
+/** An entity a flow reaches: shallowest depth, preferring a path with no ambiguous edge. */
+export interface Reached {
+  entity: string;
+  depth: number;
+  via: string;
+  ambiguous: boolean;
+}
+
+export function reachedEntities(f: Flow): Reached[] {
+  const best = new Map<string, Reached>();
+  for (const n of f.nodes) {
+    for (const entity of n.entities) {
+      const cur = best.get(entity);
+      // Nodes are in breadth-first order, so the first sighting is the shallowest;
+      // only a clean path may displace an ambiguous one.
+      if (!cur || (cur.ambiguous && !n.ambiguous)) {
+        best.set(entity, { entity, depth: n.depth, via: `${n.type}.${n.method}`, ambiguous: n.ambiguous });
+      }
+    }
+  }
+  return [...best.values()].sort((a, b) => a.depth - b.depth || cmp(a.entity, b.entity));
 }

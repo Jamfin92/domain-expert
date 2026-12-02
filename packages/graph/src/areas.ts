@@ -1,4 +1,4 @@
-import type { EntityGraph } from "@psq/schema";
+import type { ClientCall, EntityGraph, Route } from "@psq/schema";
 
 /**
  * Feature areas: a partition of the app built only by joining facts the graph
@@ -92,6 +92,37 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const hKey = (h: AreaHandler): string => `${h.type}\0${h.method}\0${h.file}`;
 const byHandler = (a: AreaHandler, b: AreaHandler): number => cmp(hKey(a), hKey(b));
 
+/** The area a route belongs to (rules 1-2 above), or null when it is unassigned. */
+export function areaOfRoute(
+  route: Pick<Route, "path" | "handler">,
+): { key: string; label: string; basis: AreaBasis } | null {
+  const seg = areaSegment(route.path);
+  if (seg !== null) return { key: seg, label: seg, basis: "route" };
+  if (route.handler) {
+    const dir = dirOf(route.handler.file);
+    return { key: `dir:${dir}`, label: dir.slice(dir.lastIndexOf("/") + 1) || "(root)", basis: "handler-dir" };
+  }
+  return null;
+}
+
+/**
+ * Client calls by the raw "METHOD path" they matched (`ClientCall.matches`),
+ * each list ordered by call file, then line (code-unit, stable). Unmatched
+ * calls are absent. Two routes sharing a "METHOD path" share one list: the
+ * match is by that string, so the graph cannot tell them apart.
+ */
+export function callersOf(graph: Pick<EntityGraph, "clientCalls">): Map<string, ClientCall[]> {
+  const out = new Map<string, ClientCall[]>();
+  const byPosition = [...graph.clientCalls].sort((a, b) => cmp(a.file, b.file) || a.line - b.line);
+  for (const c of byPosition) {
+    if (c.matches === null) continue;
+    const list = out.get(c.matches);
+    if (list) list.push(c);
+    else out.set(c.matches, [c]);
+  }
+  return out;
+}
+
 export function areasFor(graph: EntityGraph): AreasResult {
   interface Acc {
     key: string;
@@ -119,13 +150,8 @@ export function areasFor(graph: EntityGraph): AreasResult {
   // 1-3: routes and handlers
   for (const r of graph.routes) {
     const raw = `${r.method} ${r.path}`;
-    const seg = areaSegment(r.path);
-    let a: Acc | null = null;
-    if (seg !== null) a = acc(seg, seg, "route");
-    else if (r.handler) {
-      const dir = dirOf(r.handler.file);
-      a = acc(`dir:${dir}`, dir.slice(dir.lastIndexOf("/") + 1) || "(root)", "handler-dir");
-    }
+    const where = areaOfRoute(r);
+    const a = where ? acc(where.key, where.label, where.basis) : null;
     if (!a) {
       unRoutes.add(raw);
       continue;
@@ -191,16 +217,17 @@ export function areasFor(graph: EntityGraph): AreasResult {
 
   // 4: components
   const callsByComp = new Map<string, Map<string, string[]>>(); // comp -> area -> raw routes
-  for (const c of graph.clientCalls) {
-    if (c.matches === null) continue;
-    const area = routeArea.get(c.matches);
+  for (const [raw, calls] of callersOf(graph)) {
+    const area = routeArea.get(raw);
     if (area === undefined) continue;
-    for (const ck of c.components) {
-      const m = callsByComp.get(ck) ?? new Map<string, string[]>();
-      const l = m.get(area) ?? [];
-      l.push(c.matches);
-      m.set(area, l);
-      callsByComp.set(ck, m);
+    for (const c of calls) {
+      for (const ck of c.components) {
+        const m = callsByComp.get(ck) ?? new Map<string, string[]>();
+        const l = m.get(area) ?? [];
+        l.push(raw);
+        m.set(area, l);
+        callsByComp.set(ck, m);
+      }
     }
   }
   const unComponents: string[] = [];

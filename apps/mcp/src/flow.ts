@@ -1,59 +1,26 @@
-import { areasFor, flowFor, routeFlow, DEFAULT_FLOW_DEPTH } from "@psq/graph";
-import type { Flow, FlowNode } from "@psq/graph";
-import type { EntityGraph, FactSource, Route } from "@psq/schema";
+import {
+  areasFor, callSite, flowFor, reachedEntities, routeFlow, DEFAULT_FLOW_DEPTH, FLOW_NODE_CAP, INLINE_METHOD,
+} from "@psq/graph";
+import type { Flow } from "@psq/graph";
+import type { EntityGraph, Route } from "@psq/schema";
 import { cap, cite, cmp } from "./common.js";
+
+// Moved to `@psq/graph` so the flow tool and journeys read one implementation.
+export { reachedEntities, type Reached } from "@psq/graph";
 
 /**
  * Views over the graph's flow and areas, shared by the tools and the brief so
  * the two cannot disagree. Pure: nothing here reads source or guesses.
  */
 
-export const FLOW_CAP = { nodes: 200, areas: 40, routesPerArea: 15, entitiesPerArea: 30, edges: 60, evidence: 5, unassigned: 30 } as const;
+export const FLOW_CAP = { nodes: FLOW_NODE_CAP, areas: 40, routesPerArea: 15, entitiesPerArea: 30, edges: 60, evidence: 5, unassigned: 30 } as const;
 
-export const INLINE = "<inline>";
+export const INLINE = INLINE_METHOD;
 
 export const rawRoute = (r: Pick<Route, "method" | "path">): string => `${r.method} ${r.path}`;
 
-/** An entity a flow reaches: shallowest depth, preferring a path with no ambiguous edge. */
-export interface Reached {
-  entity: string;
-  depth: number;
-  via: string;
-  ambiguous: boolean;
-}
-
-export function reachedEntities(f: Flow): Reached[] {
-  const best = new Map<string, Reached>();
-  for (const n of f.nodes) {
-    for (const entity of n.entities) {
-      const cur = best.get(entity);
-      // Nodes are in breadth-first order, so the first sighting is the shallowest;
-      // only a clean path may displace an ambiguous one.
-      if (!cur || (cur.ambiguous && !n.ambiguous)) {
-        best.set(entity, { entity, depth: n.depth, via: `${n.type}.${n.method}`, ambiguous: n.ambiguous });
-      }
-    }
-  }
-  return [...best.values()].sort((a, b) => a.depth - b.depth || cmp(a.entity, b.entity));
-}
-
 export const unresolvedTotal = (g: EntityGraph): number =>
   (g.unresolvedCalls ?? []).reduce((n, u) => n + u.count, 0);
-
-/** The call-site line and provenance of the edge that first reached `node`, from its parent. */
-function callSite(g: EntityGraph, node: FlowNode): { cite: string; source: FactSource } | null {
-  if (node.path.length < 2) return null;
-  const parent = node.path[node.path.length - 2]!;
-  const me = node.path[node.path.length - 1]!;
-  let best: { file: string; line: number; source: FactSource } | null = null;
-  for (const c of g.calls ?? []) {
-    if (`${c.from.type}.${c.from.method}` !== parent || `${c.to.type}.${c.to.method}` !== me) continue;
-    if (!best || c.line < best.line || (c.line === best.line && cmp(c.from.file, best.file) < 0)) {
-      best = { file: c.from.file, line: c.line, source: c.source };
-    }
-  }
-  return best ? { cite: cite(best.file, best.line), source: best.source } : null;
-}
 
 export function flowView(g: EntityGraph, f: Flow, extra: Record<string, unknown> = {}): Record<string, unknown> {
   const shown = cap(f.nodes, FLOW_CAP.nodes);
@@ -74,7 +41,7 @@ export function flowView(g: EntityGraph, f: Flow, extra: Record<string, unknown>
         depth: n.depth,
         method: `${n.type}.${n.method}`,
         cite: cite(n.file, n.line),
-        calledAt: site?.cite ?? null,
+        calledAt: site ? cite(site.file, site.line) : null,
         calledSource: site?.source ?? null,
         path: n.path,
         ambiguous: n.ambiguous,

@@ -1,10 +1,10 @@
 import { existsSync, statSync } from "node:fs";
 import { z } from "zod";
 import { byCode, drift, recordsOf } from "@psq/extract";
-import { mermaid, refsFor, searchEntities, MATCH_FIELDS } from "@psq/graph";
+import { callersOf, mermaid, refsFor, searchEntities, MATCH_FIELDS } from "@psq/graph";
 import { buildDeterministicGuide } from "@psq/interpret";
 import { RefVia, ShapeKind } from "@psq/schema";
-import type { FactSource, Route } from "@psq/schema";
+import type { Route } from "@psq/schema";
 // `@psq/server` exports only its app; the Workspace (open, extract, id,
 // layout, mermaid) is the existing store of opened repos and is reused as-is.
 import { Workspace, type OpenRepo } from "../../server/src/workspace.js";
@@ -500,14 +500,10 @@ export const tools = {
       const repo = resolveRepo(ctx, ref);
       const all = repo.graph.routes.filter((r) => prefix === undefined || r.path.startsWith(prefix));
       const shown = cap(all, CAP.routes);
-      const called = new Set(repo.graph.clientCalls.map((c) => c.matches));
       // `calledByClientSource`: the `matchSource` of the FIRST matching client
-      // call ordered by file, then line: not the strongest and not the last match.
-      const firstMatch = new Map<string, FactSource | null>();
-      const byPosition = [...repo.graph.clientCalls].sort((a, b) => cmp(a.file, b.file) || a.line - b.line);
-      for (const c of byPosition) {
-        if (c.matches !== null && !firstMatch.has(c.matches)) firstMatch.set(c.matches, c.matchSource);
-      }
+      // call ordered by file, then line (`callersOf`'s order): not the
+      // strongest and not the last match.
+      const callers = callersOf(repo.graph);
       const next: Next[] = [];
       if (shown.omitted > 0) {
         // No `offset` yet (P3): narrow by a longer prefix, largest group first.
@@ -548,8 +544,8 @@ export const tools = {
         truncated: shown.omitted > 0,
         routes: shown.items.map((r) => ({
           ...routeItem(r),
-          calledByClient: called.has(`${r.method} ${r.path}`),
-          calledByClientSource: firstMatch.get(`${r.method} ${r.path}`) ?? null,
+          calledByClient: callers.has(`${r.method} ${r.path}`),
+          calledByClientSource: callers.get(`${r.method} ${r.path}`)?.[0]?.matchSource ?? null,
         })),
         next,
       });
