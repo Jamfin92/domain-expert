@@ -2,8 +2,9 @@
 import { createInterface } from "node:readline/promises";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { byCode, extract, recordsOf } from "@psq/extract";
-import { invariants, mermaid, degrees, orphans } from "@psq/graph";
+import { identityFor, renderWalkthrough, repoNameOf } from "@psq/explain";
+import { byCode, extract, recordsOf, EXTRACTOR_VERSION } from "@psq/extract";
+import { areasFor, invariants, mermaid, degrees, orphans } from "@psq/graph";
 import {
   buildBank as composeBank,
   grade, referenceAnswer, selectQuiz, selftest, materialize,
@@ -76,6 +77,22 @@ function sectionArg(): Section[] | undefined {
     parsed.push(hit.data);
   }
   return parsed;
+}
+
+/**
+ * A flag that, when present, must carry a value: `--depth` alone, `--depth --out x`
+ * or `--depth ""` is a usage error (exit 2), not `flag()`'s silent fallback.
+ * Used by `psq explain` only; other commands keep `flag()`'s behaviour.
+ */
+function valueFlag(name: string): string | undefined {
+  const i = argv.indexOf(`--${name}`);
+  if (i === -1) return undefined;
+  const v = argv[i + 1];
+  if (v === undefined || v === "" || v.startsWith("--")) {
+    console.error(`psq: --${name} needs a value`);
+    process.exit(2);
+  }
+  return v;
 }
 
 function seedArg(): number | undefined {
@@ -204,6 +221,38 @@ async function main(): Promise<void> {
       return;
     }
 
+    case "explain": {
+      // Usage errors exit 2 before anything is rendered; a thrown error would exit 1.
+      const area = valueFlag("area");
+      const depthRaw = valueFlag("depth");
+      const out = valueFlag("out");
+      if (depthRaw !== undefined && (!/^\d+$/.test(depthRaw) || Number(depthRaw) > 10)) {
+        console.error(`psq: --depth must be a whole number from 0 to 10 (got "${depthRaw}")`);
+        process.exit(2);
+      }
+      const repo = repoArg();
+      const g = buildGraph(repo);
+      if (area !== undefined) {
+        const keys = areasFor(g).areas.map((a) => a.key);
+        if (!keys.includes(area)) {
+          // The walkthrough tool's wording.
+          console.error(`psq: No area "${area}". Areas: ${keys.join(", ") || "(none: psq placed no route in an area)"}.`);
+          process.exit(2);
+        }
+      }
+      const md = renderWalkthrough(
+        { graph: g, name: repoNameOf(resolve(repo)), identity: identityFor(repo, g, EXTRACTOR_VERSION) },
+        {
+          ...(area !== undefined ? { area } : {}),
+          ...(depthRaw !== undefined ? { maxDepth: Number(depthRaw) } : {}),
+        },
+      );
+      // The markdown already ends in a newline: write it as is, nothing else on stdout.
+      if (out !== undefined) writeOut(out, md);
+      else process.stdout.write(md);
+      return;
+    }
+
     case "help":
     default:
       console.log(`psq — read a codebase, then prove you know it
@@ -212,6 +261,9 @@ async function main(): Promise<void> {
   psq questions  --repo <path> [--out <dir>]   generate the question bank
   psq selftest   --repo <path>                 prove every question can pass AND fail
   psq quiz       --repo <path> [--n 10]        take a quiz in the terminal
+  psq explain    --repo <path> [--area <key>] [--depth <0-10>] [--out <file>]
+                 print the cited walkthrough: routes, their callers, handlers,
+                 calls and the entities they touch (markdown)
 
 Options
   --seed <n>      fix the generator seed (default: 1337, the same value the

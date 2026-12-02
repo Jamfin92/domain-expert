@@ -51,7 +51,8 @@ work happens in:
 
 Alongside: the explain track. Journeys (`journeysOf` in `@psq/graph`, the MCP
 `walkthrough` tool) join client call, route, handler, resolved calls and cited
-entities; a CLI, HTTP and Guide-tab view of them comes next, then ranking.
+entities; `psq explain` prints the same walkthrough from the CLI. An HTTP and
+Guide-tab view of them comes next, then ranking.
 
 ## Install
 
@@ -78,7 +79,15 @@ pnpm psq selftest --repo <path>
 
 # take a quiz
 pnpm psq quiz --repo <path> --n 10
+
+# print the cited walkthrough (markdown): routes, callers, handlers, calls, entities
+pnpm psq explain --repo <path> [--area <key>] [--depth <0-10>] [--out <file>]
 ```
+
+`psq explain` prints the same text as the MCP `walkthrough` tool (one renderer,
+`@psq/explain`), so its pointers name MCP tools (`flow {"route":…}`,
+`walkthrough {"area":…}`, `client_calls`); from the CLI, follow an area with
+`--area <key>`. A bad `--area`, `--depth` or a flag with no value exits 2.
 
 Warnings print one per line tagged with their code (`[route-conventional] …`),
 followed by a `by code:` count line when there are two or more.

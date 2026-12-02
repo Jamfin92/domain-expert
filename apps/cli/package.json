@@ -10,6 +10,7 @@
     "@psq/schema": "workspace:*",
     "@psq/extract": "workspace:*",
     "@psq/graph": "workspace:*",
-    "@psq/quiz": "workspace:*"
+    "@psq/quiz": "workspace:*",
+    "@psq/explain": "workspace:*"
   }
 }

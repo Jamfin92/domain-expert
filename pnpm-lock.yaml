@@ -63,6 +63,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@psq/explain':
+        specifier: workspace:*
+        version: link:../../packages/explain
       '@psq/extract':
         specifier: workspace:*
         version: link:../../packages/extract
