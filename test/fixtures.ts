@@ -160,6 +160,18 @@ export const MINI_SOLUTION_TIE = resolve(here, "fixtures/mini-solution-tie");
  */
 export const MINI_TYPES_ONLY = resolve(here, "fixtures/mini-types-only");
 
+/**
+ * One exported type per case of an alias or interface whose target is a
+ * primitive, a library type, a tuple, or the repo's own types. The gate on
+ * "a shape's fields are only properties the repo declares": before it,
+ * `type X = string` became a shape with the 49 members of `String.prototype`.
+ *
+ * Carries NO tsconfig and no package.json, like MINI_TYPES_ONLY, so it is
+ * read through the fallback program. A dependency case (types under
+ * `node_modules`) cannot live here, because `node_modules` is gitignored.
+ */
+export const MINI_ALIAS_TARGETS = resolve(here, "fixtures/mini-alias-targets");
+
 /** Neither of the above, so psq must say so rather than report an empty repo. */
 export const NOT_A_PROJECT = resolve(here, "fixtures/not-a-project");
 
