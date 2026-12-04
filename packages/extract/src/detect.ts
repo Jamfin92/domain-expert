@@ -101,8 +101,13 @@ export function detectStack(repoRoot: string): { provider: Provider; basis: Prov
  * returning nested generics (`Task<ActionResult<T>>`) are read; a member the
  * reader still cannot read warns `cs-member-skipped` and marks the routes,
  * calls and entityRefs facets partial.
+ *
+ * 13: a TypeScript shape's fields are only properties the repo declared (or
+ * synthetic mapped-type keys); members declared in a default-library file or
+ * under `node_modules` are dropped, and a tuple has no fields. An alias of a
+ * primitive, library or dependency type is no longer a shape.
  */
-export const EXTRACTOR_VERSION = 12;
+export const EXTRACTOR_VERSION = 13;
 
 /**
  * Extract whatever this repo is, alongside a fingerprint of the files that

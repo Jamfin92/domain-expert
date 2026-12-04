@@ -32,10 +32,39 @@ function looksLikeCollection(typeText: string): boolean {
   return t.endsWith("[]") || /^(?:Readonly)?Array</.test(t);
 }
 
+/** True when a declaration sits in a file the repo did not write: a TypeScript
+ *  default-library file, or anything under a `node_modules` folder. */
+function isForeignDeclaration(decl: ts.Declaration): boolean {
+  const source = decl.getSourceFile();
+  if (source.hasNoDefaultLib) return true;
+  return /(^|[\\/])node_modules[\\/]/.test(source.fileName);
+}
+
+/**
+ * A property is a field only if the repo declared it, or nobody did.
+ *
+ * Without this, `type X = string` reads the 49 members of `String.prototype`,
+ * `string[]` reads `Array.prototype`, and an interface extending a dependency
+ * type reads every attribute the dependency declares, as if the repo had
+ * written them. A property with no declaration at all is a synthetic key from a
+ * mapped type (`Record<"a" | "b", V>`); the repo wrote that key, so it stays.
+ * A homomorphic mapped type (`Partial<T>`, `Pick<T, K>`) carries the original
+ * declarations, so it keeps exactly what `T` keeps.
+ */
+function isOwnProperty(prop: ts.Symbol): boolean {
+  const decls = prop.getDeclarations();
+  if (!decls || decls.length === 0) return true;
+  return decls.some((decl) => !isForeignDeclaration(decl));
+}
+
 function fieldsOf(checker: ts.TypeChecker, type: ts.Type, at: ts.Node): ShapeField[] {
+  // A tuple's `0`, `1` and `length` have no declaration, so `isOwnProperty`
+  // would keep them; they are positions, not fields anyone named.
+  if (checker.isTupleType(type)) return [];
   return checker
     .getPropertiesOfType(type)
     .filter((prop) => !prop.getName().startsWith("_"))
+    .filter(isOwnProperty)
     .map((prop) => {
       const propType = checker.getTypeOfSymbolAtLocation(prop, at);
       const text = checker.typeToString(propType);
