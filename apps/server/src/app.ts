@@ -6,16 +6,18 @@ import express, {
 import { NoEntitiesError, Workspace } from "./workspace.js";
 import { SrsStore } from "./srs-store.js";
 import { InterpretStore } from "./interpret-store.js";
-import { buildTaskPacket } from "./packet.js";
-import { drift } from "@psq/extract";
-import { blindSpots, checkArea, repoGaps, HOW_TO_READ } from "@psq/explain";
+import { SkillInterpretStore, SkillPackStore } from "./skill-store.js";
+import { buildTaskPacket, collectDrifts } from "./packet.js";
+import { drift, summarizeSkillPack } from "@psq/extract";
+import { blindSpots, checkArea, graphDigestOf, repoGaps, HOW_TO_READ } from "@psq/explain";
 import {
   areasFor, journeysOf, refsFor, routeFlow, searchEntities, DEFAULT_FLOW_DEPTH, MATCH_FIELDS,
 } from "@psq/graph";
-import { InterpretEngine, type LlmProvider } from "@psq/interpret";
+import { InterpretEngine, SkillInterpretEngine, type LlmProvider } from "@psq/interpret";
 import { grade } from "@psq/quiz";
 import { RefVia, Section } from "@psq/schema";
 import {
+  DEFAULT_DAILY_NEW_CAP,
   createInitialProgress,
   exportAnkiApkg,
   exportAnkiTsv,
@@ -23,9 +25,11 @@ import {
   hydrateDeck,
   isRating,
   previewIntervals,
+  projectSkillPackCards,
   projectStudyCards,
   scheduleReview,
   selectNextCard,
+  selectNextLessonCard,
   summarizeDeck,
   type DeckFilter,
 } from "@psq/srs";
@@ -107,6 +111,8 @@ export interface AppOptions {
   log?: (line: unknown) => void;
   /** Optional LLM provider seam for `@psq/interpret` (tests or custom gateway). */
   interpretProvider?: LlmProvider;
+  /** Optional explicit skill pack roots for `/api/skills` (pass `[]` in tests to skip auto-discovery). */
+  skillPackRoots?: readonly string[];
 }
 
 /**
@@ -154,6 +160,19 @@ export function createApp(
   const interpretEngine = new InterpretEngine({
     provider: options.interpretProvider,
     persistence: new InterpretStore({ stateDir: options.stateDir, log: options.log }),
+  });
+  const skillPackStore = new SkillPackStore({
+    initialRoots: options.skillPackRoots,
+    log: options.log,
+  });
+  const skillInterpretEngine = new SkillInterpretEngine({
+    provider: options.interpretProvider,
+    persistence: new SkillInterpretStore({ stateDir: options.stateDir, log: options.log }),
+  });
+  const skillSrsStore = new SrsStore({
+    stateDir: options.stateDir,
+    subdir: "skill-srs",
+    log: options.log,
   });
   const app = express();
   // Mounted before the body parser on purpose: an unauthorized request is
@@ -220,14 +239,7 @@ export function createApp(
       fail(res, 404, "That repo is not open.");
       return;
     }
-    const entities = new Map(repo.graph.entities.map((e) => [e.name, e]));
-    let driftCount = 0;
-    for (const shape of repo.graph.shapes) {
-      const entity = shape.mirrors ? entities.get(shape.mirrors) : undefined;
-      if (!entity) continue;
-      const d = drift(entity, shape);
-      if (d.entityOnly.length > 0 || d.shapeOnly.length > 0) driftCount += 1;
-    }
+    const driftCount = collectDrifts(repo.graph).length;
     const cards = projectStudyCards(repo.graph, repo.questions);
     const deckSummary = summarizeDeck(cards, srsStore.getMap(repo.id), Date.now());
     res.json({
@@ -836,7 +848,7 @@ export function createApp(
   const interpretInputFor = (repo: NonNullable<ReturnType<Workspace["get"]>>) => ({
     repoId: repo.id,
     repoName: workspace.summarize(repo).name,
-    graphDigest: repo.sourceFingerprint,
+    graphDigest: graphDigestOf(repo.graph),
     graph: repo.graph,
     cards: projectStudyCards(repo.graph, repo.questions),
   });
@@ -896,25 +908,13 @@ export function createApp(
   // M5: Grounded Task Packets & Post-Merge Refresh Hook
   // -------------------------------------------------------------------------
 
-  const driftedShapeCount = (graph: NonNullable<ReturnType<Workspace["get"]>>["graph"]): number => {
-    const entityMap = new Map(graph.entities.map((e) => [e.name, e]));
-    let n = 0;
-    for (const shape of graph.shapes) {
-      const entity = shape.mirrors ? entityMap.get(shape.mirrors) : undefined;
-      if (!entity) continue;
-      const d = drift(entity, shape);
-      if (d.entityOnly.length > 0 || d.shapeOnly.length > 0) n += 1;
-    }
-    return n;
-  };
-
   const refreshRepo = (
     repo: NonNullable<ReturnType<Workspace["get"]>>,
-    opts: { interpret?: boolean; cloudPolish?: boolean },
+    opts: { interpret?: boolean; cloudPolish?: boolean; skipReopen?: boolean },
   ) => {
     const nowMs = Date.now();
     const prevDigest = repo.sourceFingerprint;
-    const prevDriftShapes = driftedShapeCount(repo.graph);
+    const prevDriftShapes = collectDrifts(repo.graph).length;
     const prevWarnings = repo.graph.warnings.length;
     const prevDeck = summarizeDeck(
       projectStudyCards(repo.graph, repo.questions),
@@ -922,12 +922,14 @@ export function createApp(
       nowMs,
     );
 
-    const updated = workspace.open(repo.path, { seed: repo.seed, rows: repo.rows });
+    const updated = opts.skipReopen
+      ? repo
+      : workspace.open(repo.path, { seed: repo.seed, rows: repo.rows });
     const nextCards = projectStudyCards(updated.graph, updated.questions);
     const nextDeck = summarizeDeck(nextCards, srsStore.getMap(updated.id), nowMs);
-    const nextDriftShapes = driftedShapeCount(updated.graph);
+    const nextDriftShapes = collectDrifts(updated.graph).length;
     const nextWarnings = updated.graph.warnings.length;
-    const graphChanged = prevDigest !== updated.sourceFingerprint;
+    const graphChanged = opts.skipReopen ? true : prevDigest !== updated.sourceFingerprint;
 
     let interpretQueued = false;
     if (opts.interpret !== false) {
@@ -1013,8 +1015,10 @@ export function createApp(
     }
 
     let target = matchedId ? workspace.get(matchedId) : undefined;
+    let openedFresh = false;
     if (!target && body.openIfMissing === true && normalizedPath) {
       target = workspace.open(normalizedPath);
+      openedFresh = true;
     }
     if (!target) {
       fail(res, 404, "No indexed repo matched that path or name.");
@@ -1024,8 +1028,303 @@ export function createApp(
     const result = refreshRepo(target, {
       interpret: body.interpret !== false,
       cloudPolish: body.cloudPolish === true,
+      skipReopen: openedFresh,
     });
     res.json(result);
+  }));
+
+  // -------------------------------------------------------------------------
+  // Skill Pack Infographs: deterministic SKILL.md extraction + verified commentary
+  // -------------------------------------------------------------------------
+
+  app.get("/api/skills/packs", handler((_req, res) => {
+    res.json({ packs: skillPackStore.list() });
+  }));
+
+  app.post("/api/skills/packs", handler((req, res) => {
+    const body = (req.body ?? {}) as { path?: unknown };
+    if (typeof body.path !== "string" || body.path.trim() === "") {
+      fail(res, 400, "Give the path to a skill pack directory.");
+      return;
+    }
+    const pack = skillPackStore.open(body.path.trim());
+    res.status(201).json({ pack: summarizeSkillPack(pack) });
+  }));
+
+  app.get("/api/skills/packs/:id", handler((req, res) => {
+    const id = String(req.params["id"]);
+    const pack = skillPackStore.get(id);
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const guide = skillInterpretEngine.getGuide(pack);
+    res.json({ pack, guide, status: skillInterpretEngine.getStatus(pack.id) });
+  }));
+
+  app.post("/api/skills/packs/:id/refresh", handler((req, res) => {
+    const id = String(req.params["id"]);
+    const pack = skillPackStore.refresh(id);
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const guide = skillInterpretEngine.getGuide(pack);
+    res.json({ pack, guide, status: skillInterpretEngine.getStatus(pack.id) });
+  }));
+
+  app.get("/api/skills/packs/:id/interpret/status", handler((req, res) => {
+    const id = String(req.params["id"]);
+    const pack = skillPackStore.get(id);
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    res.json({ status: skillInterpretEngine.getStatus(pack.id) });
+  }));
+
+  app.post("/api/skills/packs/:id/interpret", (req, res) => {
+    const id = String(req.params["id"]);
+    const pack = skillPackStore.get(id);
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as { force?: unknown; cloudPolish?: unknown; sync?: unknown };
+    const runPromise = skillInterpretEngine.run(pack, {
+      force: body.force === true,
+      cloudPolish: body.cloudPolish === true,
+    });
+    if (body.sync === true) {
+      void runPromise.then(
+        (guide) => {
+          res.json({ guide, status: skillInterpretEngine.getStatus(pack.id) });
+        },
+        (err) => {
+          fail(res, 500, err instanceof Error ? err.message : String(err));
+        },
+      );
+      return;
+    }
+    void runPromise.catch(() => undefined);
+    const guide = skillInterpretEngine.getGuide(pack);
+    res.status(202).json({ guide, status: skillInterpretEngine.getStatus(pack.id) });
+  });
+
+  app.delete("/api/skills/packs/:id", handler((req, res) => {
+    const id = String(req.params["id"]);
+    if (!skillPackStore.close(id)) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    res.json({ closed: true });
+  }));
+
+  // -------------------------------------------------------------------------
+  // Intermittent Lesson Plan (ADR-005): deterministic FSRS decks over SkillPacks
+  // -------------------------------------------------------------------------
+
+  const parseDailyNewCap = (raw: unknown): number => {
+    if (raw === undefined || raw === null || raw === "") return DEFAULT_DAILY_NEW_CAP;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) return DEFAULT_DAILY_NEW_CAP;
+    return Math.min(50, Math.floor(n));
+  };
+
+  app.get("/api/skills/packs/:id/deck", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const nowMs = Date.now();
+    const dailyNewCap = parseDailyNewCap(req.query["dailyNewCap"]);
+    const { cards, stageByCardId } = projectSkillPackCards(pack);
+    const progressMap = skillSrsStore.getMap(pack.id);
+    const summary = summarizeDeck(cards, progressMap, nowMs);
+    const { next, pacing } = selectNextLessonCard(cards, progressMap, nowMs, {
+      dailyNewCap,
+      stageByCardId,
+    });
+    res.json({
+      summary,
+      pacing,
+      nextCard: next
+        ? {
+            ...next,
+            previews: previewIntervals(next.progress, nowMs),
+          }
+        : null,
+    });
+  }));
+
+  app.get("/api/skills/packs/:id/deck/cards", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const nowMs = Date.now();
+    const { cards } = projectSkillPackCards(pack);
+    const progressMap = skillSrsStore.getMap(pack.id);
+    const rawState = typeof req.query["state"] === "string" ? req.query["state"] : undefined;
+    const validStates = new Set(["new", "learning", "review", "relearning", "due", "drifted", "suspended"]);
+    const filter: DeckFilter = {
+      subject: typeof req.query["subject"] === "string" ? req.query["subject"] : undefined,
+      state: rawState && validStates.has(rawState) ? (rawState as DeckFilter["state"]) : undefined,
+      q: typeof req.query["q"] === "string" ? req.query["q"] : undefined,
+    };
+    const items = filterDeckCards(hydrateDeck(cards, progressMap, nowMs), filter);
+    res.json({ total: items.length, cards: items });
+  }));
+
+  app.post("/api/skills/packs/:id/deck/check", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as { cardId?: unknown; answer?: unknown };
+    const cardId = typeof body.cardId === "string" ? body.cardId : "";
+    const given = typeof body.answer === "string" ? body.answer : "";
+    const { questions } = projectSkillPackCards(pack);
+    const q = questions.find((x) => x.id === cardId);
+    if (!q) {
+      fail(res, 404, "That lesson card is not in this skill pack.");
+      return;
+    }
+    const result = grade(q, given);
+    res.json({ result, suggestedRating: result.correct ? 3 : 1 });
+  }));
+
+  app.post("/api/skills/packs/:id/deck/review", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as {
+      cardId?: unknown;
+      rating?: unknown;
+      given?: unknown;
+      dailyNewCap?: unknown;
+    };
+    const cardId = typeof body.cardId === "string" ? body.cardId : "";
+    if (!cardId) {
+      fail(res, 400, "Provide a `cardId` to review.");
+      return;
+    }
+    if (!isRating(body.rating)) {
+      fail(res, 400, "Rating must be 1 (Again), 2 (Hard), 3 (Good), or 4 (Easy).");
+      return;
+    }
+    const nowMs = Date.now();
+    const dailyNewCap = parseDailyNewCap(body.dailyNewCap);
+    const { questions, cards, stageByCardId } = projectSkillPackCards(pack);
+    const card = cards.find((c) => c.id === cardId);
+    const q = questions.find((x) => x.id === cardId);
+    if (!card || !q) {
+      fail(res, 404, "That lesson card is not in this skill pack.");
+      return;
+    }
+    const progressMap = skillSrsStore.getMap(pack.id);
+    const prev = progressMap.get(cardId) ?? createInitialProgress(cardId, card.factHash);
+    if (prev.suspended) {
+      fail(res, 409, "Suspended cards cannot be reviewed until resumed.");
+      return;
+    }
+    const nextProgress = scheduleReview(prev, body.rating, nowMs, card.factHash);
+    skillSrsStore.put(pack.id, nextProgress);
+
+    const gradeResult = typeof body.given === "string" ? grade(q, body.given) : undefined;
+    const summary = summarizeDeck(cards, progressMap, nowMs);
+    const { next, pacing } = selectNextLessonCard(cards, progressMap, nowMs, {
+      dailyNewCap,
+      stageByCardId,
+    });
+    res.json({
+      progress: nextProgress,
+      gradeResult,
+      summary,
+      pacing,
+      nextCard: next
+        ? {
+            ...next,
+            previews: previewIntervals(next.progress, nowMs),
+          }
+        : null,
+    });
+  }));
+
+  app.post("/api/skills/packs/:id/deck/suspend", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as {
+      cardId?: unknown;
+      suspended?: unknown;
+      dailyNewCap?: unknown;
+    };
+    const cardId = typeof body.cardId === "string" ? body.cardId : "";
+    const { cards, stageByCardId } = projectSkillPackCards(pack);
+    const card = cards.find((c) => c.id === cardId);
+    if (!card) {
+      fail(res, 404, "That lesson card is not in this skill pack.");
+      return;
+    }
+    const nowMs = Date.now();
+    const dailyNewCap = parseDailyNewCap(body.dailyNewCap);
+    const progressMap = skillSrsStore.getMap(pack.id);
+    const prev = progressMap.get(cardId) ?? createInitialProgress(cardId, card.factHash);
+    const updated = { ...prev, suspended: Boolean(body.suspended) };
+    skillSrsStore.put(pack.id, updated);
+    const summary = summarizeDeck(cards, progressMap, nowMs);
+    const { next, pacing } = selectNextLessonCard(cards, progressMap, nowMs, {
+      dailyNewCap,
+      stageByCardId,
+    });
+    res.json({
+      progress: updated,
+      summary,
+      pacing,
+      nextCard: next
+        ? {
+            ...next,
+            previews: previewIntervals(next.progress, nowMs),
+          }
+        : null,
+    });
+  }));
+
+  app.get("/api/skills/packs/:id/deck/export", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const format = typeof req.query["format"] === "string" ? req.query["format"].toLowerCase() : "tsv";
+    if (format !== "tsv" && format !== "apkg") {
+      fail(res, 400, "Format must be `tsv` or `apkg`.");
+      return;
+    }
+    const { cards } = projectSkillPackCards(pack);
+    const progressMap = skillSrsStore.getMap(pack.id);
+    const activeCards = cards.filter((c) => !progressMap.get(c.id)?.suspended);
+    const deckName = `psq::lesson::${pack.name}`;
+    const safeName = pack.name.replace(/[^A-Za-z0-9._-]+/g, "_");
+    if (format === "tsv") {
+      const body = exportAnkiTsv(activeCards, deckName);
+      res.setHeader("Content-Type", "text/tab-separated-values; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${safeName}-lesson-anki.tsv"`);
+      res.send(body);
+      return;
+    }
+    const apkg = exportAnkiApkg(activeCards, deckName);
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Disposition", `attachment; filename="${safeName}-lesson.apkg"`);
+    res.send(Buffer.from(apkg));
   }));
 
   return { app, workspace };

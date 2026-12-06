@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => ctx.workspace.closeAll());
 
-type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = any;
 
 const open = (name: string): EntityGraph => {
   const id = (tools.open_repo.run(ctx, { path: join(FIXTURES, name) }) as Json).id as string;

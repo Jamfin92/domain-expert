@@ -131,22 +131,30 @@ export function tempPathFor(dest: string): string {
  * temp+rename every write creates a NEW file, so a missing `{ mode: 0o600 }`
  * would leave every envelope at the umask default from the very first write.
  */
+/**
+ * Single canonical atomic JSON writer across all server stores (ADR-001):
+ * creates parent dir `0o700`, stages in destination directory `0o600`,
+ * renames atomically, and cleans up `.tmp` residue on failure.
+ */
+export function writeAtomicJson(dest: string, payload: unknown): void {
+  mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
+  const tmp = tempPathFor(dest);
+  try {
+    writeFileSync(tmp, `${JSON.stringify(payload, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+    renameSync(tmp, dest);
+  } catch (err) {
+    rmSync(tmp, { force: true });
+    throw err;
+  }
+}
+
 export function writeEnvelope(stateDir: string, envelope: StoredRepo): void {
   // Validated BEFORE anything is created on disk. Write-side ids are always
   // `shortId`, so nothing reaches this with a hostile id today; the ordering is
   // here so the guard reads as what it is — the first thing that happens —
   // rather than as a check a refused id has already had a side effect past.
   const dest = envelopePath(stateDir, envelope.id);
-  mkdirSync(reposDir(stateDir), { recursive: true, mode: 0o700 });
-  const tmp = tempPathFor(dest);
-  try {
-    writeFileSync(tmp, `${JSON.stringify(envelope, null, 2)}\n`, { mode: 0o600 });
-    renameSync(tmp, dest);
-  } catch (err) {
-    // Never leave residue behind a failed write; the next boot would list it.
-    rmSync(tmp, { force: true });
-    throw err;
-  }
+  writeAtomicJson(dest, envelope);
 }
 
 export type ReadResult =

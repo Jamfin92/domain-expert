@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(() => ctx.workspace.closeAll());
 
 // Handlers are typed per tool; the tests read results structurally.
-type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = any;
 
 const openRefs = (): string => (tools.open_repo.run(ctx, { path: MINI_EFCORE_REFS }) as Json).id;
 const openReact = (): string => (tools.open_repo.run(ctx, { path: MINI_FULLSTACK_REACT }) as Json).id;

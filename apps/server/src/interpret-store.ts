@@ -1,13 +1,11 @@
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { InterpretPersistence, RepoGuideCache } from "@psq/interpret";
-import { isStoreId, tempPathFor } from "./store.js";
+import { isStoreId, writeAtomicJson } from "./store.js";
 
 /**
  * Atomic per-repo persistence for `@psq/interpret` (`${stateDir}/interpret/<repoId>.json`).
- *
- * Mirrors `store.ts` & `srs-store.ts`: `0o600` temp+rename inside destination
- * directory, `isStoreId`-gated, no-op when `stateDir` is undefined.
+ * Delegates atomic staging/rename to `writeAtomicJson` in `store.ts` (ADR-001).
  */
 export class InterpretStore implements InterpretPersistence {
   private readonly stateDir?: string;
@@ -30,7 +28,15 @@ export class InterpretStore implements InterpretPersistence {
     try {
       const raw = readFileSync(path, "utf8");
       const parsed = JSON.parse(raw) as Partial<RepoGuideCache>;
-      if (parsed && parsed.version === 1 && parsed.repoId === repoId && parsed.brief && parsed.entities) {
+      if (
+        parsed &&
+        parsed.version === 1 &&
+        parsed.repoId === repoId &&
+        parsed.brief &&
+        parsed.entities &&
+        parsed.stats &&
+        typeof parsed.stats === "object"
+      ) {
         return parsed as RepoGuideCache;
       }
       return null;
@@ -45,21 +51,9 @@ export class InterpretStore implements InterpretPersistence {
   save(repoId: string, cache: RepoGuideCache): void {
     const dest = this.filePath(repoId);
     if (!dest) return;
-    let tmp: string | null = null;
     try {
-      mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
-      tmp = tempPathFor(dest);
-      writeFileSync(tmp, JSON.stringify(cache, null, 2), { encoding: "utf8", mode: 0o600 });
-      renameSync(tmp, dest);
-      tmp = null;
+      writeAtomicJson(dest, cache);
     } catch (err) {
-      if (tmp) {
-        try {
-          unlinkSync(tmp);
-        } catch {
-          // ignore
-        }
-      }
       this.log({ interpretStore: "write-failed", repoId, error: String(err) });
     }
   }

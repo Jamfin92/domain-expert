@@ -3,6 +3,7 @@ import { drift } from "@psq/extract";
 import { areasFor } from "@psq/graph";
 import type { EntityGraph } from "@psq/schema";
 import type { StudyCard } from "@psq/srs";
+import { uniqueSorted } from "./shared.js";
 import type {
   AreaGuide,
   CardGloss,
@@ -23,10 +24,6 @@ import type {
 
 export function hashFacts(input: unknown): string {
   return createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 16);
-}
-
-function uniqueSorted(items: Iterable<string>): string[] {
-  return [...new Set([...items].filter((x) => x.trim() !== ""))].sort();
 }
 
 export function buildDeterministicGuide(params: {

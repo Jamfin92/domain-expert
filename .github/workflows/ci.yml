@@ -1,0 +1,62 @@
+name: Golden Path CI
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+jobs:
+  guards-and-proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install TLC (tla2tools.jar)
+        run: |
+          mkdir -p "$HOME/.cache/tla"
+          curl -fsSL https://github.com/tlaplus/tlaplus/releases/latest/download/tla2tools.jar \
+            -o "$HOME/.cache/tla/tla2tools.jar"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unbypassable ADR guards & drift lock
+        run: pnpm guards
+
+      - name: Formal verification (TLA+ valid & broken configs)
+        run: pnpm verify:tla
+
+      - name: Path-routed tests (or full suite on core/guard edits)
+        env:
+          PSQ_NO_CORPUS: "1"
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/test-affected.mjs --base "origin/${{ github.base_ref }}"
+          else
+            pnpm test
+          fi
+
+      - name: Deterministic selftest on fixtures
+        run: |
+          pnpm selftest --repo test/fixtures/mini-efcore
+          pnpm selftest --repo test/fixtures/mini-node
+
+      - name: End-to-end browser suite
+        run: pnpm test:e2e

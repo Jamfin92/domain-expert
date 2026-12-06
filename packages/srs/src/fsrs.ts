@@ -20,6 +20,8 @@ export interface CardProgress {
   reps: number;
   lapses: number;
   lastReviewAt: number | null;
+  /** Epoch ms when the card was first introduced (reps transitioned 0 -> 1). */
+  introducedAt?: number;
   /** Hash of prompt+answer+rationale when last reviewed (for drift detection). */
   factHash: string;
   suspended: boolean;
@@ -132,10 +134,12 @@ export function scheduleReview(
   factHash: string = prev.factHash,
 ): CardProgress {
   const reps = prev.reps + 1;
+  const introducedAt = prev.reps === 0 ? nowMs : (prev.introducedAt ?? prev.lastReviewAt ?? nowMs);
   const base = {
     cardId: prev.cardId,
     reps,
     lastReviewAt: nowMs,
+    introducedAt,
     factHash,
     suspended: prev.suspended,
   };

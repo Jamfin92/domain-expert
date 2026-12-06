@@ -448,7 +448,7 @@ describe("journeys over HTTP", () => {
   const FIX = resolve(dirname(fileURLToPath(import.meta.url)), "../../../test/fixtures");
   const ROUTES = join(FIX, "mini-aspnet-routes");
   const TYPES_ONLY = join(FIX, "mini-types-only");
-  type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  type Json = any;
 
   async function openPath(path: string): Promise<string> {
     const res = await request(app).post("/api/repos").send({ path });

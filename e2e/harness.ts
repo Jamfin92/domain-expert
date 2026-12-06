@@ -59,7 +59,7 @@ export async function startHarness(opts: HarnessOptions = {}): Promise<Harness> 
 
   const { app, workspace } = createApp(
     undefined,
-    opts.token === undefined ? {} : { token: opts.token },
+    opts.token === undefined ? { skillPackRoots: [] } : { token: opts.token, skillPackRoots: [] },
   );
   app.use(express.static(WEB_DIST));
   app.get(/.*/, (_req, res) => res.sendFile(join(WEB_DIST, "index.html")));

@@ -882,3 +882,5 @@ export const GradeResult = z.object({
   detail: z.string(),
 });
 export type GradeResult = z.infer<typeof GradeResult>;
+
+export * from "./skills.js";

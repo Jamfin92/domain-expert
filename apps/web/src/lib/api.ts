@@ -746,4 +746,216 @@ export const api = {
       method: "POST",
       body: JSON.stringify(opts),
     }),
+
+  listSkillPacks: () => call<{ packs: SkillPackSummary[] }>("/api/skills/packs"),
+
+  openSkillPack: (path: string) =>
+    call<{ pack: SkillPackSummary }>("/api/skills/packs", {
+      method: "POST",
+      body: JSON.stringify({ path }),
+    }),
+
+  getSkillPack: (id: string) => call<SkillPackDetailResponse>(`/api/skills/packs/${id}`),
+
+  refreshSkillPack: (id: string) =>
+    call<SkillPackDetailResponse>(`/api/skills/packs/${id}/refresh`, { method: "POST" }),
+
+  interpretSkillPack: (id: string, opts: { force?: boolean; cloudPolish?: boolean } = {}) =>
+    call<{ guide: SkillPackGuideCache; status: InterpretJobStatus }>(
+      `/api/skills/packs/${id}/interpret`,
+      { method: "POST", body: JSON.stringify(opts) },
+    ),
+
+  skillInterpretStatus: (id: string) =>
+    call<{ status: InterpretJobStatus }>(`/api/skills/packs/${id}/interpret/status`),
+
+  closeSkillPack: (id: string) =>
+    call<{ closed: boolean }>(`/api/skills/packs/${id}`, { method: "DELETE" }),
+
+  skillDeck: (id: string, opts: { dailyNewCap?: number } = {}) => {
+    const qs = opts.dailyNewCap !== undefined ? `?dailyNewCap=${opts.dailyNewCap}` : "";
+    return call<SkillLessonDeckResponse>(`/api/skills/packs/${id}/deck${qs}`);
+  },
+
+  checkSkillDeckCard: (id: string, cardId: string, answer: string) =>
+    call<{ result: GradeResult; suggestedRating: 1 | 2 | 3 | 4 }>(
+      `/api/skills/packs/${id}/deck/check`,
+      { method: "POST", body: JSON.stringify({ cardId, answer }) },
+    ),
+
+  reviewSkillDeckCard: (
+    id: string,
+    body: { cardId: string; rating: 1 | 2 | 3 | 4; given?: string; dailyNewCap?: number },
+  ) =>
+    call<SkillLessonDeckResponse & { progress: CardProgress; gradeResult?: GradeResult }>(
+      `/api/skills/packs/${id}/deck/review`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+
+  suspendSkillDeckCard: (
+    id: string,
+    cardId: string,
+    suspended: boolean,
+    dailyNewCap?: number,
+  ) =>
+    call<SkillLessonDeckResponse & { progress: CardProgress }>(
+      `/api/skills/packs/${id}/deck/suspend`,
+      { method: "POST", body: JSON.stringify({ cardId, suspended, dailyNewCap }) },
+    ),
+
+  exportSkillDeck: (id: string, format: "tsv" | "apkg", filename = `psq-lesson.${format}`) =>
+    downloadFile(`/api/skills/packs/${id}/deck/export?format=${format}`, filename),
 };
+
+export interface LessonPacing {
+  dailyNewCap: number;
+  introducedToday: number;
+  remainingNewToday: number;
+  capped: boolean;
+}
+
+export interface SkillLessonDeckResponse {
+  summary: DeckSummary;
+  pacing: LessonPacing;
+  nextCard: NextStudyCard | null;
+}
+
+// ---------------------------------------------------------------------------
+// Skill Pack Infographs (separate from EntityGraph; zero overlap with drift pins)
+// ---------------------------------------------------------------------------
+
+export type SkillCategory =
+  | "verify"
+  | "workflow"
+  | "understand"
+  | "design"
+  | "principle"
+  | "governance"
+  | "general";
+
+export type SkillKind = "skill" | "principle" | "adr" | "golden-path";
+
+export type SkillFactSource = "declared" | "inferred";
+
+export type SkillWarningCode =
+  | "missing-frontmatter"
+  | "missing-description"
+  | "broken-link"
+  | "duplicate-slug"
+  | "unreadable-file"
+  | "no-skills-found";
+
+export interface SkillWarning {
+  code: SkillWarningCode;
+  file: string | null;
+  line: number | null;
+  about: string | null;
+  text: string;
+}
+
+export interface SkillFrontmatter {
+  name: string | null;
+  description: string | null;
+  disableModelInvocation: boolean | null;
+  icon: string | null;
+  color: string | null;
+  category: string | null;
+}
+
+export interface SkillSection {
+  heading: string;
+  level: number;
+  line: number;
+  bullets: string[];
+  excerpt: string;
+}
+
+export interface SkillCodeBlock {
+  lang: string;
+  line: number;
+  snippet: string;
+}
+
+export interface SkillLink {
+  label: string;
+  target: string;
+  exists: boolean;
+  line: number;
+}
+
+export interface SkillDoc {
+  slug: string;
+  title: string;
+  kind: SkillKind;
+  category: SkillCategory;
+  categorySource: SkillFactSource;
+  file: string;
+  lineCount: number;
+  wordCount: number;
+  frontmatter: SkillFrontmatter;
+  summary: string;
+  paragraphs: string[];
+  triggers: string[];
+  guardrails: string[];
+  sections: SkillSection[];
+  codeBlocks: SkillCodeBlock[];
+  relatedSkills: string[];
+  linkedFiles: SkillLink[];
+  factHash: string;
+}
+
+export interface SkillCategorySummary {
+  category: SkillCategory;
+  count: number;
+}
+
+export interface SkillPack {
+  kind: "skill-pack";
+  id: string;
+  name: string;
+  root: string;
+  digest: string;
+  extractedAt: string;
+  skills: SkillDoc[];
+  categories: SkillCategorySummary[];
+  warnings: SkillWarning[];
+}
+
+export interface SkillPackSummary {
+  id: string;
+  name: string;
+  root: string;
+  digest: string;
+  skillCount: number;
+  principleCount: number;
+  warningCount: number;
+  categories: SkillCategorySummary[];
+}
+
+export interface SkillCardCommentary {
+  slug: string;
+  factHash: string;
+  tagline: string;
+  whenToUse: string;
+  keyTakeaways: string[];
+  watchOut: string | null;
+  citations: string[];
+  tier: InterpretTier;
+  verified: boolean;
+}
+
+export interface SkillPackGuideCache {
+  version: 1;
+  packId: string;
+  packName: string;
+  packDigest: string;
+  updatedAt: string;
+  cards: Record<string, SkillCardCommentary>;
+  stats: RepoGuideStats;
+}
+
+export interface SkillPackDetailResponse {
+  pack: SkillPack;
+  guide: SkillPackGuideCache;
+  status: InterpretJobStatus;
+}

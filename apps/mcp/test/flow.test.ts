@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => ctx.workspace.closeAll());
 
-type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = any;
 
 const open = (): string => (tools.open_repo.run(ctx, { path: MINI_ASPNET_ROUTES }) as Json).id;
 const flow = (args: Json): Json => tools.flow.run(ctx, args) as Json;

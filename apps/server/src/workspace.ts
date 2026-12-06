@@ -5,8 +5,8 @@ import { EXTRACTOR_VERSION, digestOf, extractWithDigest, recordsOf } from "@psq/
 import { invariants, layout, layout3d, mermaid, type Layout, type Layout3D } from "@psq/graph";
 import {
   buildBank,
-  materialize, selectQuiz, grade, referenceAnswer, selftest,
-  DEFAULT_SEED,
+  materialize, selectQuiz, grade, modelAnswer, selftest,
+  DEFAULT_ROWS, DEFAULT_SEED,
   type SeededDb,
 } from "@psq/quiz";
 import type {
@@ -123,20 +123,6 @@ export interface RepoSummary {
   warningRecords: WarningRecord[] | null;
   serviceProfile: ServiceProfile | null;
 }
-
-/**
- * The row count `materialize` seeds per table when this server names none.
- *
- * Hoisted out of the single inline literal only so `open()` has a name to
- * resolve `rows` from before storing it. It does NOT de-duplicate the default:
- * `40` still appears in `packages/quiz/src/sql/seed.ts:233`,
- * `apps/cli/src/index.ts:95` and that file's help text at `:219`. What
- * actually keeps the two shells from disagreeing is that `open()` resolves
- * `rows` once and STORES the resolved value, so a rehydrated repo is seeded
- * with the number it was opened with rather than whatever the default has
- * since become (D-Gb-3). B5a is the gate on that.
- */
-const DEFAULT_ROWS = 40;
 
 const shortId = (s: string): string =>
   createHash("sha256").update(s).digest("hex").slice(0, 12);
@@ -678,12 +664,9 @@ export class Workspace {
     session.results.push(result);
     session.index = session.results.length;
 
-    const modelAnswer =
-      q.gradeMode === "exec" && !q.sqlTemplate ? (q.referenceSql ?? "") : referenceAnswer(q);
-
     return {
       result,
-      modelAnswer,
+      modelAnswer: modelAnswer(q),
       rationale: q.rationale,
       done: session.results.length >= session.questionIds.length,
     };

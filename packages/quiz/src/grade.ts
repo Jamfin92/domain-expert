@@ -31,6 +31,17 @@ export function referenceAnswer(q: Question): string {
 }
 
 /**
+ * The canonical answer to display or feed directly to `grade(q, modelAnswer(q))`.
+ * Single owner across selftest, server Workspace, and CLI (ADR-001).
+ */
+export function modelAnswer(q: Question): string {
+  if (q.gradeMode === "exec" && !q.sqlTemplate) {
+    return q.referenceSql ?? "";
+  }
+  return referenceAnswer(q);
+}
+
+/**
  * Grade a response.
  *
  * `given` is the raw text for token questions, or the selected option — either

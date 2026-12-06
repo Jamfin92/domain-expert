@@ -26,15 +26,16 @@ function cardTags(card: StudyCard): string[] {
 }
 
 function escapeTsvCell(text: string): string {
-  return text.replace(/\r?\n/g, "<br>").replace(/\t/g, "    ");
+  return text.replace(/\r\n|\r|\n/g, "<br>").replace(/\t/g, "    ");
 }
 
 function escapeHtml(text: string): string {
   return text
+    .replace(/\x1f/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\r?\n/g, "<br>");
+    .replace(/\r\n|\r|\n/g, "<br>");
 }
 
 function formatBackText(card: StudyCard): string {
@@ -315,7 +316,7 @@ export function exportAnkiApkg(
         const frontHtml = escapeHtml(card.prompt);
         const backHtml = formatBackHtml(card);
         const flds = `${frontHtml}\x1f${backHtml}`;
-        const sfld = card.prompt;
+        const sfld = card.prompt.replace(/\x1f/g, "");
         const tags = ` ${cardTags(card).join(" ")} `;
         insertNote.run(nid, guid, modelId, nowSec, tags, flds, sfld, ankiFieldChecksum(sfld));
         insertCard.run(cid, nid, deckId, nowSec, i + 1);

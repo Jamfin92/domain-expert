@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "coreFiles": [
+    "package.json",
+    "pnpm-workspace.yaml",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "packages/schema/src/index.ts",
+    "packages/extract/src/sqlite/driver.ts",
+    "apps/server/src/store.ts",
+    "apps/server/src/app.ts"
+  ],
+  "protectedGuardPaths": [
+    "spec/golden-paths/registry.json",
+    "spec/drift-lock.json",
+    "scripts/verify-tla.mjs",
+    "scripts/check-drift-lock.mjs",
+    "scripts/check-guards.mjs",
+    "scripts/test-affected.mjs",
+    ".github/workflows/ci.yml"
+  ],
+  "paths": [
+    {
+      "id": "repo-open-extract",
+      "name": "Repo Open, Auth/Host Boot Gate, Extraction & Workspace Persistence",
+      "entryPoints": [
+        "POST /api/repos",
+        "DELETE /api/repos/:id",
+        "POST /api/repos/:id/refresh",
+        "POST /api/repos/refresh-by-path",
+        "GET /api/health",
+        "CLI psq graph",
+        "MCP open_repo"
+      ],
+      "stateChanged": [
+        "Workspace.repos",
+        "Workspace.sessions",
+        "Workspace.status",
+        "${stateDir}/repos/<id>.json"
+      ],
+      "ownerFiles": [
+        "apps/server/src/config.ts",
+        "apps/server/src/index.ts",
+        "apps/server/src/store.ts",
+        "apps/server/src/workspace.ts",
+        "packages/extract/src/index.ts",
+        "packages/extract/src/detect.ts",
+        "packages/extract/src/files.ts",
+        "packages/extract/src/sqlite/driver.ts"
+      ],
+      "formalSpec": {
+        "tla": "spec/tla/RepoOpenExtract.tla",
+        "cfg": "spec/tla/RepoOpenExtract.cfg",
+        "brokenCfg": "spec/tla/RepoOpenExtract.broken.cfg",
+        "modeledFiles": [
+          "apps/server/src/config.ts",
+          "apps/server/src/store.ts",
+          "apps/server/src/workspace.ts"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "apps/server/test/config.test.ts",
+          "apps/server/test/auth.test.ts",
+          "apps/server/test/store.test.ts",
+          "apps/server/test/rehydrate.test.ts",
+          "apps/server/test/boot.test.ts",
+          "apps/server/test/m5-closed-loop.test.ts",
+          "test/spec-trace.test.ts",
+          "test/fuzz-boundaries.test.ts"
+        ],
+        "e2ePattern": "Repo open|auth|token"
+      }
+    },
+    {
+      "id": "quiz-grade-sandbox",
+      "name": "Deterministic Quiz Bank, Grading & SQL Sandbox",
+      "entryPoints": [
+        "GET /api/repos/:id/questions",
+        "GET /api/repos/:id/selftest",
+        "POST /api/repos/:id/quiz",
+        "POST /api/quiz/:id/answer",
+        "CLI psq questions",
+        "CLI psq selftest",
+        "CLI psq quiz",
+        "Web Quiz view"
+      ],
+      "stateChanged": [
+        "Workspace.sessions",
+        "SeededDb (:memory: SQLite locked query_only + authorizer)"
+      ],
+      "ownerFiles": [
+        "packages/quiz/src/bank.ts",
+        "packages/quiz/src/grade.ts",
+        "packages/quiz/src/normalize.ts",
+        "packages/quiz/src/selftest.ts",
+        "packages/quiz/src/select.ts",
+        "packages/quiz/src/rng.ts",
+        "packages/quiz/src/sql/sandbox.ts",
+        "packages/quiz/src/sql/seed.ts",
+        "apps/web/src/views/Quiz.tsx"
+      ],
+      "formalSpec": {
+        "tla": "spec/tla/QuizGradeSandbox.tla",
+        "cfg": "spec/tla/QuizGradeSandbox.cfg",
+        "brokenCfg": "spec/tla/QuizGradeSandbox.broken.cfg",
+        "modeledFiles": [
+          "packages/quiz/src/grade.ts",
+          "packages/quiz/src/sql/sandbox.ts",
+          "packages/quiz/src/sql/seed.ts"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "packages/quiz/test/sql.test.ts",
+          "packages/quiz/test/quiz.test.ts",
+          "test/grade-choice.test.ts",
+          "test/seed-parity.test.ts",
+          "test/spec-trace.test.ts",
+          "test/fuzz-boundaries.test.ts"
+        ],
+        "e2ePattern": "Quiz|answer"
+      }
+    },
+    {
+      "id": "srs-study-loop",
+      "name": "FSRS-5 Spaced-Repetition Study Loop & Drift Re-queuing",
+      "entryPoints": [
+        "GET /api/repos/:id/deck",
+        "GET /api/repos/:id/deck/cards",
+        "POST /api/repos/:id/deck/check",
+        "POST /api/repos/:id/deck/review",
+        "POST /api/repos/:id/deck/suspend",
+        "GET /api/repos/:id/deck/export",
+        "Web Study tab"
+      ],
+      "stateChanged": [
+        "SrsStore.cache",
+        "${stateDir}/srs/<repoId>.json"
+      ],
+      "ownerFiles": [
+        "packages/srs/src/fsrs.ts",
+        "packages/srs/src/cards.ts",
+        "packages/srs/src/export.ts",
+        "apps/server/src/srs-store.ts",
+        "apps/web/src/views/Study.tsx"
+      ],
+      "formalSpec": {
+        "tla": "spec/tla/SrsStudyLoop.tla",
+        "cfg": "spec/tla/SrsStudyLoop.cfg",
+        "brokenCfg": "spec/tla/SrsStudyLoop.broken.cfg",
+        "modeledFiles": [
+          "packages/srs/src/fsrs.ts",
+          "packages/srs/src/cards.ts",
+          "apps/server/src/srs-store.ts"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "packages/srs/test/srs.test.ts",
+          "apps/server/test/srs.test.ts",
+          "test/spec-trace.test.ts",
+          "test/fuzz-boundaries.test.ts"
+        ],
+        "e2ePattern": "Study|SRS"
+      }
+    },
+    {
+      "id": "explain-walkthrough-mcp",
+      "name": "Graph Queries, Journeys, Explain Walkthrough & MCP Tool Surface",
+      "entryPoints": [
+        "GET /api/repos/:id/journeys",
+        "GET /api/repos/:id/flow",
+        "GET /api/repos/:id/areas",
+        "GET /api/repos/:id/packet",
+        "CLI psq explain",
+        "MCP walkthrough / flow / brief / areas / guide / search_entities",
+        "Web Flow tab"
+      ],
+      "stateChanged": [
+        "MCP Workspace in-memory openRepos & identities WeakMap"
+      ],
+      "ownerFiles": [
+        "packages/graph/src/areas.ts",
+        "packages/graph/src/flow.ts",
+        "packages/graph/src/journeys.ts",
+        "packages/explain/src/walkthrough.ts",
+        "packages/explain/src/common.ts",
+        "apps/mcp/src/server.ts",
+        "apps/mcp/src/tools.ts",
+        "apps/server/src/packet.ts",
+        "apps/web/src/views/Flow.tsx"
+      ],
+      "formalSpec": {
+        "tla": "spec/tla/ExplainWalkthroughMcp.tla",
+        "cfg": "spec/tla/ExplainWalkthroughMcp.cfg",
+        "brokenCfg": "spec/tla/ExplainWalkthroughMcp.broken.cfg",
+        "modeledFiles": [
+          "packages/explain/src/common.ts",
+          "apps/mcp/src/tools.ts",
+          "apps/server/src/packet.ts"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "packages/graph/test/areas.test.ts",
+          "packages/graph/test/flow.test.ts",
+          "packages/graph/test/journeys.test.ts",
+          "apps/mcp/test/tools.test.ts",
+          "apps/mcp/test/walkthrough.test.ts",
+          "apps/mcp/test/explain-shared.test.ts",
+          "apps/cli/test/explain.test.ts",
+          "test/spec-trace.test.ts",
+          "test/fuzz-boundaries.test.ts"
+        ],
+        "e2ePattern": "Flow|walkthrough"
+      }
+    },
+    {
+      "id": "interpret-guide-verify",
+      "name": "Hybrid Guide Interpretation & Deterministic Verifier Gate",
+      "entryPoints": [
+        "GET /api/repos/:id/guide",
+        "GET /api/repos/:id/interpret/status",
+        "POST /api/repos/:id/interpret/run",
+        "Web Guide tab"
+      ],
+      "stateChanged": [
+        "InterpretEngine.memory",
+        "InterpretEngine.statuses",
+        "${stateDir}/interpret/<repoId>.json"
+      ],
+      "ownerFiles": [
+        "packages/interpret/src/shared.ts",
+        "packages/interpret/src/deterministic.ts",
+        "packages/interpret/src/verify.ts",
+        "packages/interpret/src/provider.ts",
+        "packages/interpret/src/worker.ts",
+        "apps/server/src/interpret-store.ts",
+        "apps/web/src/views/Guide.tsx"
+      ],
+      "formalSpec": {
+        "tla": "spec/tla/InterpretGuideVerify.tla",
+        "cfg": "spec/tla/InterpretGuideVerify.cfg",
+        "brokenCfg": "spec/tla/InterpretGuideVerify.broken.cfg",
+        "modeledFiles": [
+          "packages/interpret/src/verify.ts",
+          "packages/interpret/src/worker.ts",
+          "apps/server/src/interpret-store.ts"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "packages/interpret/test/interpret.test.ts",
+          "apps/server/test/interpret.test.ts",
+          "test/spec-trace.test.ts",
+          "test/fuzz-boundaries.test.ts"
+        ],
+        "e2ePattern": "Guide"
+      }
+    },
+    {
+      "id": "skills-infograph-lesson",
+      "name": "Skill/ADR/Golden-Path Pack Extraction, Verified Infographs & Intermittent Lesson Plan (FSRS)",
+      "entryPoints": [
+        "GET /api/skills/packs",
+        "POST /api/skills/packs",
+        "GET /api/skills/packs/:id",
+        "POST /api/skills/packs/:id/interpret",
+        "GET /api/skills/packs/:id/deck",
+        "POST /api/skills/packs/:id/deck/check",
+        "POST /api/skills/packs/:id/deck/review",
+        "POST /api/skills/packs/:id/deck/suspend",
+        "GET /api/skills/packs/:id/deck/export",
+        "Web Infographs & Lesson Plan view"
+      ],
+      "stateChanged": [
+        "SkillPackStore.packs",
+        "SkillInterpretEngine.memory",
+        "${stateDir}/skill-interpret/<packId>.json",
+        "${stateDir}/skill-srs/<packId>.json"
+      ],
+      "ownerFiles": [
+        "packages/schema/src/skills.ts",
+        "packages/extract/src/skills.ts",
+        "packages/interpret/src/skills.ts",
+        "packages/srs/src/lesson.ts",
+        "apps/server/src/skill-store.ts",
+        "apps/web/src/views/Infographs.tsx",
+        "apps/web/src/lib/skill-palettes.ts"
+      ],
+      "formalSpec": {
+        "tla": "spec/tla/SkillsInfographLesson.tla",
+        "cfg": "spec/tla/SkillsInfographLesson.cfg",
+        "brokenCfg": "spec/tla/SkillsInfographLesson.broken.cfg",
+        "modeledFiles": [
+          "packages/extract/src/skills.ts",
+          "packages/interpret/src/skills.ts",
+          "packages/srs/src/lesson.ts",
+          "apps/server/src/skill-store.ts"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "packages/extract/test/skills.test.ts",
+          "packages/interpret/test/skills.test.ts",
+          "packages/srs/test/lesson.test.ts",
+          "apps/server/test/skills.test.ts",
+          "apps/web/test/skill-palettes.test.ts",
+          "test/spec-trace.test.ts",
+          "test/fuzz-boundaries.test.ts"
+        ],
+        "e2ePattern": "Infographs|lesson"
+      }
+    }
+  ]
+}

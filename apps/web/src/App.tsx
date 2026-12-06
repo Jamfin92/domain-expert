@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { FolderOpen, Loader2, X } from "lucide-react";
+import { FolderOpen, Layers, Loader2, X } from "lucide-react";
 import {
   api, ApiError, type Coverage, type PublicQuestion, type RepoSummary, type Section,
 } from "@/lib/api";
 import { coverageCaveatText, coverageCaveats, coverageHeadline } from "@/lib/coverage";
 import { desktop, isDesktop } from "@/lib/desktop";
 import { Dashboard } from "@/views/Dashboard";
+import { Infographs } from "@/views/Infographs";
 import { Quiz } from "@/views/Quiz";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ function toErrorState(e: unknown): ErrorState {
 }
 
 export function App(): React.ReactElement {
+  const [appSection, setAppSection] = useState<"repos" | "infographs">("repos");
   const [repos, setRepos] = useState<RepoSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [path, setPath] = useState("");
@@ -101,33 +103,66 @@ export function App(): React.ReactElement {
             <span className="hidden text-xs text-muted-foreground sm:inline">Ps and Qs</span>
           </div>
 
-          <div className="flex flex-1 items-center gap-2">
-            {isDesktop() ? (
-              <Button variant="secondary" size="sm" onClick={() => void browse()} disabled={opening}>
-                <FolderOpen className="size-3.5" />
-                Open repo
-              </Button>
-            ) : null}
-            <Input
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void open(path);
-              }}
-              placeholder="/path/to/a/dotnet-or-node/project"
-              className="h-8 max-w-md font-mono text-xs"
-              spellCheck={false}
-            />
-            <Button size="sm" onClick={() => void open(path)} disabled={opening || !path.trim()}>
-              {opening ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              Analyze
+          <div
+            role="group"
+            aria-label="Section"
+            data-psq="app-sections"
+            className="flex items-center rounded-md border bg-muted/40 p-0.5"
+          >
+            <Button
+              variant={appSection === "repos" ? "secondary" : "ghost"}
+              size="sm"
+              data-psq="nav-repos"
+              aria-pressed={appSection === "repos"}
+              className="h-6 px-2.5 text-xs"
+              onClick={() => setAppSection("repos")}
+            >
+              Repos
+            </Button>
+            <Button
+              variant={appSection === "infographs" ? "secondary" : "ghost"}
+              size="sm"
+              data-psq="nav-infographs"
+              aria-pressed={appSection === "infographs"}
+              className="h-6 gap-1 px-2.5 text-xs"
+              onClick={() => setAppSection("infographs")}
+            >
+              <Layers className="size-3" />
+              Infographs
             </Button>
           </div>
+
+          {appSection === "repos" ? (
+            <div className="flex flex-1 items-center gap-2">
+              {isDesktop() ? (
+                <Button variant="secondary" size="sm" onClick={() => void browse()} disabled={opening}>
+                  <FolderOpen className="size-3.5" />
+                  Open repo
+                </Button>
+              ) : null}
+              <Input
+                value={path}
+                onChange={(e) => setPath(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void open(path);
+                }}
+                placeholder="/path/to/a/dotnet-or-node/project"
+                className="h-8 max-w-md font-mono text-xs"
+                spellCheck={false}
+              />
+              <Button size="sm" onClick={() => void open(path)} disabled={opening || !path.trim()}>
+                {opening ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                Analyze
+              </Button>
+            </div>
+          ) : (
+            <div className="flex-1" />
+          )}
 
           <ThemeToggle />
         </div>
 
-        {repos.length > 0 ? (
+        {appSection === "repos" && repos.length > 0 ? (
           <div className="mx-auto flex max-w-[100rem] flex-wrap items-center gap-1 px-4 pb-2">
             {repos.map((r) => (
               <button
@@ -163,7 +198,11 @@ export function App(): React.ReactElement {
       </header>
 
       <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 py-4">
-        {error ? (
+        {appSection === "infographs" ? (
+          <Infographs />
+        ) : (
+          <>
+            {error ? (
           <Card className="mb-4 border-destructive/40" data-psq="error-banner">
             <CardContent className="flex items-start justify-between gap-4 pt-6 text-sm">
               <div className="space-y-1">
@@ -213,6 +252,8 @@ export function App(): React.ReactElement {
               ) : null}
             </CardContent>
           </Card>
+        )}
+          </>
         )}
       </main>
     </div>

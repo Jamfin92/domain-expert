@@ -76,7 +76,9 @@ export function Quiz({ sessionId, questions, onExit }: Props): React.ReactElemen
       const i = ev.key.toLowerCase().charCodeAt(0) - 97;
       if (i >= 0 && i < q.choices.length && !ev.metaKey && !ev.ctrlKey) {
         ev.preventDefault();
-        void submit(q.choices[i]!);
+        const choice = q.choices[i]!;
+        setTyped(choice);
+        void submit(choice);
       }
     };
     window.addEventListener("keydown", onKey);

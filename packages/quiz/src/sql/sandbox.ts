@@ -46,12 +46,14 @@ function stripNoise(sql: string): string {
     const c = sql[i]!;
     if (c === "-" && sql[i + 1] === "-") {
       while (i < sql.length && sql[i] !== "\n") i++;
+      out += " ";
       continue;
     }
     if (c === "/" && sql[i + 1] === "*") {
       i += 2;
       while (i < sql.length && !(sql[i] === "*" && sql[i + 1] === "/")) i++;
       i += 2;
+      out += " ";
       continue;
     }
     if (c === "'" || c === '"' || c === "`") {
@@ -92,6 +94,7 @@ function stripNoise(sql: string): string {
  * the reason it was refused.
  */
 export function refuse(sql: string): string | null {
+  if (sql.includes("\0")) return "NUL bytes are not allowed in a query";
   const bare = stripNoise(sql).trim();
   if (bare.length === 0) return "the query is empty";
 
@@ -184,8 +187,21 @@ export function resultsMatch(
 ): { same: boolean; detail: string } {
   const ordered = /\border\s+by\b/i.test(stripNoise(referenceSql));
 
+  if (reference.truncated !== candidate.truncated) {
+    return {
+      same: false,
+      detail: candidate.truncated
+        ? "candidate result was truncated at the row limit"
+        : "reference result was truncated at the row limit",
+    };
+  }
+
   const shape = (r: SqlResult): string[] =>
-    r.rows.map((row) => JSON.stringify(Object.values(row)));
+    r.rows.map((row) =>
+      JSON.stringify(Object.values(row), (_k, v: unknown) =>
+        typeof v === "bigint" ? v.toString() : v,
+      ),
+    );
 
   const a = shape(reference);
   const b = shape(candidate);

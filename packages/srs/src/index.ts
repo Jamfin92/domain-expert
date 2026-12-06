@@ -27,3 +27,14 @@ export {
 } from "./cards.js";
 
 export { buildStoredZip, exportAnkiApkg, exportAnkiTsv, type ZipEntry } from "./export.js";
+
+export {
+  DEFAULT_DAILY_NEW_CAP,
+  LESSON_STAGE_ORDER,
+  computeLessonPacing,
+  projectSkillPackCards,
+  projectSkillPackQuestions,
+  selectNextLessonCard,
+  type LessonPacing,
+  type LessonSelectOptions,
+} from "./lesson.js";

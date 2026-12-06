@@ -7,6 +7,7 @@ import type {
   InterpretTier,
   RepoGuideCache,
 } from "./types.js";
+import { extractJsonObject } from "./shared.js";
 import { collectKnownFiles, verifyCommentary } from "./verify.js";
 
 /**
@@ -29,30 +30,6 @@ const SYSTEM_PROMPT = [
   "Keep sentences crisp and under 28 words.",
   "Return ONLY valid JSON matching the requested keys.",
 ].join(" ");
-
-function extractJsonObject(raw: string): Record<string, unknown> | null {
-  const trimmed = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-  } catch {
-    const start = trimmed.indexOf("{");
-    const end = trimmed.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      try {
-        const parsed = JSON.parse(trimmed.slice(start, end + 1));
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          return parsed as Record<string, unknown>;
-        }
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-}
 
 /** Merge a previously cached guide into a fresh deterministic baseline, reusing matching `factHash` LLM items. */
 export function mergeGuideCache(
@@ -265,7 +242,10 @@ export class InterpretEngine {
           continue;
         }
         const usedTier: InterpretTier =
-          params.tier === "cloud" && this.provider.cloudAllowed ? "cloud" : "local";
+          this.provider.cloudAllowed &&
+          (params.tier === "cloud" || this.provider.tierConfigured === "cloud")
+            ? "cloud"
+            : "local";
         return { value: parsed, tier: usedTier };
       } catch (err) {
         return { value: null, rejected: false, error: err instanceof Error ? err.message : String(err) };

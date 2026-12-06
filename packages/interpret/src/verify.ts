@@ -32,7 +32,7 @@ const BANNED_SLOP = [
 ] as const;
 
 const UNHEDGED_CONSTRAINT_RE =
-  /\b(enforced\s+(?:database\s+|db\s+)?(?:foreign[- ]key|constraint)|strictly\s+enforced\s+fk|guaranteed\s+foreign[- ]key|hard\s+db\s+constraint)\b/i;
+  /\b(enforced\s+(?:database\s+|db\s+)?(?:foreign[- ]key|constraint)|strictly\s+enforced\s+fk|strict\s+(?:foreign[- ]key|fk)|(?:foreign[- ]key|fk|constraint)\s+enforced\s+by\s+(?:the\s+)?(?:database|db|sqlite|sql)|guaranteed\s+foreign[- ]key|hard\s+db\s+constraint)\b/i;
 
 const HEDGE_RE =
   /\b(inferred|convention|likely|may\s+not|not\s+enforced|heuristic|apparent|naming)\b/i;
@@ -84,15 +84,18 @@ export function verifyCommentary(params: {
     }
   }
 
+  // Strip zero-width & soft-hyphen obfuscation before prose checks
+  const cleaned = text.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, "");
+
   // 2. Provenance honesty (Rule 4)
   if (params.hasInferred) {
-    if (UNHEDGED_CONSTRAINT_RE.test(text) && !HEDGE_RE.test(text)) {
+    if (UNHEDGED_CONSTRAINT_RE.test(cleaned) && !HEDGE_RE.test(cleaned)) {
       reasons.push("Unhedged claim of an enforced constraint on an inferred fact (Rule 4).");
     }
   }
 
   // 3. Anti-slop & STE readability gate
-  const lower = text.toLowerCase();
+  const lower = cleaned.toLowerCase();
   for (const word of BANNED_SLOP) {
     const re = new RegExp(`\\b${word}\\b`, "i");
     if (re.test(lower)) {

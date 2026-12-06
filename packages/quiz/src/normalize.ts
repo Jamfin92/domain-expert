@@ -17,11 +17,14 @@ export function normalize(s: string): string {
   t = t.replace(/[.,;:!?]+$/g, "");
   // collapse spacing inside generic arguments: "icollection< order >" -> "icollection<order>"
   t = t.replace(/\s*([<>,])\s*/g, "$1");
-  // drop namespace qualification on the head symbol only
+  // drop namespace qualification on the head symbol only (preserve decimal numbers like "3.7")
   const lt = t.indexOf("<");
   const head = lt === -1 ? t : t.slice(0, lt);
   const rest = lt === -1 ? "" : t.slice(lt);
-  const shortHead = head.includes(".") ? head.slice(head.lastIndexOf(".") + 1) : head;
+  const isNumericDecimal = /^-?\d+(?:\.\d+)+$/.test(head);
+  const shortHead = !isNumericDecimal && head.includes(".")
+    ? head.slice(head.lastIndexOf(".") + 1)
+    : head;
   return (shortHead + rest).trim();
 }
 

@@ -1,5 +1,6 @@
+import { graphDigestOf } from "@psq/explain";
 import { EXTRACTOR_VERSION, byCode, drift, recordsOf } from "@psq/extract";
-import { areasFor, routeFlow, searchEntities } from "@psq/graph";
+import { areasFor, degrees, routeFlow, searchEntities } from "@psq/graph";
 import type { EntityGraph } from "@psq/schema";
 import type { OpenRepo } from "./workspace.js";
 
@@ -85,7 +86,7 @@ function cite(file: string, line?: number): string {
   return typeof line === "number" && line > 0 ? `${file}:${line}` : file;
 }
 
-function collectDrifts(graph: EntityGraph): TaskPacketDrift[] {
+export function collectDrifts(graph: EntityGraph): TaskPacketDrift[] {
   const entities = new Map(graph.entities.map((e) => [e.name, e]));
   const out: TaskPacketDrift[] = [];
   for (const shape of graph.shapes) {
@@ -136,11 +137,7 @@ export function buildTaskPacket(
       matchedEntitySet.add(hit.name);
     }
   }
-  const degree = new Map<string, number>();
-  for (const r of graph.relations) {
-    degree.set(r.principal, (degree.get(r.principal) ?? 0) + 1);
-    degree.set(r.dependent, (degree.get(r.dependent) ?? 0) + 1);
-  }
+  const degree = new Map(degrees(graph).map((d) => [d.entity, d.degree]));
   const sortedEntities = [...graph.entities].sort((a, b) => {
     const aHit = matchedEntitySet.has(a.name) ? 1 : 0;
     const bHit = matchedEntitySet.has(b.name) ? 1 : 0;
@@ -181,10 +178,11 @@ export function buildTaskPacket(
   const blindSpots = collectBlindSpots(graph);
   const areas = areasFor(graph).areas.slice(0, 8);
 
+  const graphDigest = graphDigestOf(graph);
   // 4. Render compact grounded markdown
   const lines: string[] = [
     `### Grounding Packet: ${repoName}`,
-    `> snapshot: extractor v${EXTRACTOR_VERSION} · graph ${repo.sourceFingerprint.slice(0, 12)} · provider \`${graph.provider}\``,
+    `> snapshot: extractor v${EXTRACTOR_VERSION} · graph ${graphDigest.slice(0, 12)} · provider \`${graph.provider}\``,
     `> Rule: cite graph facts (\`file:line\`); treat \`inferred\` links as unverified conventions; say when psq cannot see a path.`,
     "",
   ];
@@ -267,7 +265,7 @@ export function buildTaskPacket(
     query,
     snapshot: {
       extractorVersion: EXTRACTOR_VERSION,
-      graphDigest: repo.sourceFingerprint,
+      graphDigest,
       provider: graph.provider,
       openedAt: repo.openedAt,
     },

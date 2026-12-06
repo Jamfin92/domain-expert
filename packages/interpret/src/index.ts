@@ -37,3 +37,13 @@ export type {
   RepoGuideStats,
   VerificationResult,
 } from "./types.js";
+
+export {
+  buildDeterministicSkillGuide,
+  collectKnownSkillFiles,
+  mergeSkillGuideCache,
+  SkillInterpretEngine,
+  type SkillCardCommentary,
+  type SkillInterpretPersistence,
+  type SkillPackGuideCache,
+} from "./skills.js";

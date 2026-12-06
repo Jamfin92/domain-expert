@@ -1,6 +1,6 @@
 import type { Question } from "@psq/schema";
 import type { DatabaseSync } from "node:sqlite";
-import { grade, referenceAnswer, type GradeContext } from "./grade.js";
+import { grade, modelAnswer, referenceAnswer, type GradeContext } from "./grade.js";
 import { normalize } from "./normalize.js";
 
 /**
@@ -124,9 +124,10 @@ export function selftest(
   const answersByPrompt = new Map<string, Map<string, string[]>>();
   for (const q of questions) {
     const byAnswer = answersByPrompt.get(q.prompt) ?? new Map<string, string[]>();
-    const ids = byAnswer.get(referenceAnswer(q)) ?? [];
+    const canonical = modelAnswer(q);
+    const ids = byAnswer.get(canonical) ?? [];
     ids.push(q.id);
-    byAnswer.set(referenceAnswer(q), ids);
+    byAnswer.set(canonical, ids);
     answersByPrompt.set(q.prompt, byAnswer);
   }
   for (const [prompt, byAnswer] of answersByPrompt) {
@@ -160,11 +161,9 @@ export function selftest(
       continue;
     }
 
-    // For a free-form SQL question the reference query IS the model answer.
-    const modelAnswer =
-      q.gradeMode === "exec" && !q.sqlTemplate ? (q.referenceSql ?? "") : referenceAnswer(q);
+    const expected = modelAnswer(q);
 
-    const positive = grade(q, modelAnswer, ctx);
+    const positive = grade(q, expected, ctx);
     if (!positive.correct) {
       add(`reference answer is graded wrong (${positive.detail})`);
     }

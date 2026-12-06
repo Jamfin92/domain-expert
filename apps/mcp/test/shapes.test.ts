@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => ctx.workspace.closeAll());
 
-type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = any;
 
 const open = (path: string): string => (tools.open_repo.run(ctx, { path }) as Json).id;
 const shapes = (args: Json = {}): Json => tools.shapes.run(ctx, args) as Json;

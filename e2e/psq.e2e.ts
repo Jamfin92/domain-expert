@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { BROWSER } from "./browser.js";
@@ -542,6 +544,120 @@ describe.skipIf(reason !== "")("a Node backend in the browser", () => {
       await expect.poll(() => page.locator('[data-psq="client-call"]').count()).toBe(9);
       expect(await page.locator('[data-psq="open-in-editor"]').count()).toBe(0);
       expect(await page.getByText("src/components/admin/Card.tsx:13").count()).toBe(1);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("loads a skill pack into the Infographs bento wall and Focus Poster view", async () => {
+    const packDir = mkdtempSync(join(tmpdir(), "psq-e2e-skills-"));
+    mkdirSync(join(packDir, "skills/interrogate"), { recursive: true });
+    mkdirSync(join(packDir, "skills/principle-prove-it-works"), { recursive: true });
+    writeFileSync(
+      join(packDir, "skills/interrogate/SKILL.md"),
+      [
+        "---",
+        "name: interrogate",
+        'description: "Use for \\"interrogate\\" or /interrogate. Adversarial review."',
+        "disable-model-invocation: true",
+        "---",
+        "",
+        "# Interrogate",
+        "",
+        "Adversaries try to break a change and prove every finding with a real run.",
+        "",
+        "## Steps",
+        "",
+        "- Run isolated adversaries against the branch diff.",
+        "- Never report unproven style nitpicks.",
+      ].join("\n"),
+    );
+    writeFileSync(
+      join(packDir, "skills/principle-prove-it-works/SKILL.md"),
+      [
+        "---",
+        "name: principle-prove-it-works",
+        "description: Verify the real artifact before declaring done.",
+        "disable-model-invocation: true",
+        "---",
+        "",
+        "# Prove It Works",
+        "",
+        "Run the feature and read the actual output. Proxies do not count.",
+      ].join("\n"),
+    );
+
+    const page = await h.newPage();
+    try {
+      await page.goto(h.url, { waitUntil: "networkidle" });
+      await page.locator('[data-psq="nav-infographs"]').click();
+      await expect.poll(() => page.locator('[data-psq="infographs-section"]').count()).toBe(1);
+
+      await page.locator('[data-psq="skill-pack-input"]').fill(packDir);
+      await page.locator('[data-psq="load-skill-pack"]').click();
+
+      // Both extracted skill cards appear in the vertical bento wall
+      await expect.poll(() => page.locator('[data-psq="skill-infograph-card"]').count()).toBe(2);
+      expect(await page.locator('[data-skill-slug="interrogate"]').count()).toBe(1);
+      expect(await page.locator('[data-skill-slug="principle-prove-it-works"]').count()).toBe(1);
+
+      // Expand full breakdown on the interrogate card
+      await page
+        .locator('[data-skill-slug="interrogate"] [data-psq="toggle-skill-breakdown"]')
+        .click();
+      expect(
+        await page
+          .locator('[data-skill-slug="interrogate"] [data-psq="skill-full-breakdown"]')
+          .count(),
+      ).toBe(1);
+
+      // Filter by verify category narrows to 1 card
+      await page.locator('[data-psq="cat-verify"]').click();
+      await expect.poll(() => page.locator('[data-psq="skill-infograph-card"]').count()).toBe(1);
+
+      // Switch to Focus Poster mode
+      await page.locator('[data-psq="layout-poster"]').click();
+      await expect.poll(() => page.locator('[data-psq="skill-focus-poster"]').count()).toBe(1);
+
+      // Switch to Intermittent Lesson Plan mode and complete one verified FSRS review
+      await page.locator('[data-psq="layout-lesson"]').click();
+      await expect.poll(() => page.locator('[data-psq="skill-lesson-view"]').count()).toBe(1);
+      await expect.poll(() => page.locator('[data-psq="lesson-card"]').count()).toBe(1);
+      await page.locator('[data-psq="lesson-reveal"]').click();
+      await expect.poll(() => page.locator('[data-psq="lesson-rate-4"]').count()).toBe(1);
+      await page.locator('[data-psq="lesson-rate-4"]').click();
+      await expect
+        .poll(() => page.locator('[data-psq="lesson-pacing-badge"]').textContent())
+        .toContain("1/");
+
+      // Returning to Repos keeps navigation clean
+      await page.locator('[data-psq="nav-repos"]').click();
+      await expect.poll(() => page.locator('[data-psq="infographs-section"]').count()).toBe(0);
+    } finally {
+      await page.close();
+      rmSync(packDir, { recursive: true, force: true });
+    }
+  });
+
+  it("Study (SRS) and Guide tabs run deterministically end-to-end", async () => {
+    const page = await h.newPage();
+    try {
+      await analyzeFixture(page, h.url, FIXTURE);
+      await expect.poll(() => page.locator('[data-psq="tab-study"]').count()).toBe(1);
+
+      // Study (SRS) golden path: open Study tab, reveal a card, rate Good (3)
+      await page.locator('[data-psq="tab-study"]').click();
+      await expect.poll(() => page.locator('[data-psq="study-view"]').count()).toBe(1);
+      await expect.poll(() => page.locator('[data-psq="study-reveal"]').count()).toBe(1);
+      await page.locator('[data-psq="study-reveal"]').click();
+      await expect.poll(() => page.locator('[data-psq="study-rate-3"]').count()).toBe(1);
+      await page.locator('[data-psq="study-rate-3"]').click();
+
+      // Guide (Interpret) golden path: open Guide tab and confirm deterministic brief renders
+      await page.locator('[data-psq="tab-guide"]').click();
+      await expect.poll(() => page.locator('[data-psq="guide-view"]').count()).toBe(1);
+      await expect.poll(() => page.locator('[data-psq="guide-brief"]').count()).toBe(1);
+      expect(await page.locator('[data-psq="guide-view"]').textContent()).toContain("deterministic");
     } finally {
       await page.close();
     }

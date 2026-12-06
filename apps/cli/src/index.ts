@@ -7,8 +7,8 @@ import { byCode, extract, recordsOf, EXTRACTOR_VERSION } from "@psq/extract";
 import { invariants, mermaid, degrees, orphans } from "@psq/graph";
 import {
   buildBank as composeBank,
-  grade, referenceAnswer, selectQuiz, selftest, materialize,
-  DEFAULT_SEED,
+  grade, modelAnswer, selectQuiz, selftest, materialize,
+  DEFAULT_ROWS, DEFAULT_SEED,
   type SeededDb,
 } from "@psq/quiz";
 import { Section } from "@psq/schema";
@@ -109,7 +109,7 @@ function buildBank(g: EntityGraph, seed: number | undefined): {
   questions: Question[];
   seeded: SeededDb;
 } {
-  const seeded = materialize(g, { seed: seed ?? DEFAULT_SEED, rows: Number(flag("rows", "40")) });
+  const seeded = materialize(g, { seed: seed ?? DEFAULT_SEED, rows: Number(flag("rows", String(DEFAULT_ROWS))) });
   return { questions: composeBank(g, seeded, seed, sectionArg()), seeded };
 }
 
@@ -326,10 +326,7 @@ async function runQuiz(qs: Question[], ctx: { db?: import("node:sqlite").Databas
       console.log(`${GREEN}correct${OFF}`);
     } else {
       missed.push(q);
-      const model = q.gradeMode === "exec" && !q.sqlTemplate
-        ? (q.referenceSql ?? "")
-        : referenceAnswer(q);
-      console.log(`${RED}wrong${OFF} — ${model}`);
+      console.log(`${RED}wrong${OFF} — ${modelAnswer(q)}`);
       console.log(`${DIM}${result.detail}${OFF}`);
       console.log(`${DIM}${q.rationale}${OFF}`);
     }

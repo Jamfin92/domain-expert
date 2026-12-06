@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 afterEach(() => ctx.workspace.closeAll());
 
-type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = any;
 
 const SOURCES: readonly string[] = FactSource.options;
 

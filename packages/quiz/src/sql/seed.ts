@@ -223,6 +223,8 @@ export function ddlFor(g: EntityGraph): string {
   return stmts.join("\n\n");
 }
 
+export const DEFAULT_ROWS = 40;
+
 /**
  * Create and populate a database from a graph.
  * Caller must call `close()`.
@@ -230,7 +232,7 @@ export function ddlFor(g: EntityGraph): string {
 export function materialize(g: EntityGraph, opts: SeedOptions = {}): SeededDb {
   const warnings: string[] = [];
   const rnd = rng(opts.seed ?? DEFAULT_SEED);
-  const rowTarget = opts.rows ?? 40;
+  const rowTarget = opts.rows ?? DEFAULT_ROWS;
   const db = new DatabaseSync(opts.path ?? ":memory:", { allowExtension: false });
 
   const ddl = ddlFor(g);

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "specs": {
+    "repo-open-extract": {
+      "tla": "spec/tla/RepoOpenExtract.tla",
+      "tlaHash": "16576fe76324a97c",
+      "cfgHash": "634a927fba05d936",
+      "brokenCfgHash": "58623ad38a41e5c7",
+      "modeledFiles": {
+        "apps/server/src/config.ts": "2715f976f6bdf12d",
+        "apps/server/src/store.ts": "9966103a0c922a38",
+        "apps/server/src/workspace.ts": "dec22084c7ea4e0f"
+      }
+    },
+    "quiz-grade-sandbox": {
+      "tla": "spec/tla/QuizGradeSandbox.tla",
+      "tlaHash": "dd2240f1b582dcd4",
+      "cfgHash": "b626480c96db34ab",
+      "brokenCfgHash": "6938bd55fe1b22f2",
+      "modeledFiles": {
+        "packages/quiz/src/grade.ts": "fbb518fa0ad84d76",
+        "packages/quiz/src/sql/sandbox.ts": "df48802356b6409e",
+        "packages/quiz/src/sql/seed.ts": "64c007571d8aa533"
+      }
+    },
+    "srs-study-loop": {
+      "tla": "spec/tla/SrsStudyLoop.tla",
+      "tlaHash": "00722e29ad5c3ab4",
+      "cfgHash": "21832dc4778b8bd4",
+      "brokenCfgHash": "545ae3f79c98aa62",
+      "modeledFiles": {
+        "packages/srs/src/fsrs.ts": "47feae39839ba92d",
+        "packages/srs/src/cards.ts": "cf059ed487636054",
+        "apps/server/src/srs-store.ts": "36f966cf6ad09019"
+      }
+    },
+    "explain-walkthrough-mcp": {
+      "tla": "spec/tla/ExplainWalkthroughMcp.tla",
+      "tlaHash": "2b66f3aa68c202f4",
+      "cfgHash": "36ca1959c628a904",
+      "brokenCfgHash": "11aa6c30fd965280",
+      "modeledFiles": {
+        "packages/explain/src/common.ts": "268389c11ee566df",
+        "apps/mcp/src/tools.ts": "06a6e73797e28e36",
+        "apps/server/src/packet.ts": "4827f90b0df9e433"
+      }
+    },
+    "interpret-guide-verify": {
+      "tla": "spec/tla/InterpretGuideVerify.tla",
+      "tlaHash": "e65a97b458b1dd7b",
+      "cfgHash": "88b125cb05b28224",
+      "brokenCfgHash": "753ea73f3bb108af",
+      "modeledFiles": {
+        "packages/interpret/src/verify.ts": "3c84491239d4de65",
+        "packages/interpret/src/worker.ts": "8f66959682380d53",
+        "apps/server/src/interpret-store.ts": "a9de016bc5340f73"
+      }
+    },
+    "skills-infograph-lesson": {
+      "tla": "spec/tla/SkillsInfographLesson.tla",
+      "tlaHash": "f3b2904e45eca877",
+      "cfgHash": "bc2c9309bbc095ba",
+      "brokenCfgHash": "6967bc77bcfd49af",
+      "modeledFiles": {
+        "packages/extract/src/skills.ts": "4fbcd5589c8e2db4",
+        "packages/interpret/src/skills.ts": "919ea5398296c718",
+        "packages/srs/src/lesson.ts": "e335ea9487033608",
+        "apps/server/src/skill-store.ts": "2d49976fefdba76c"
+      }
+    }
+  }
+}

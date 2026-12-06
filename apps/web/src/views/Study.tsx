@@ -395,10 +395,10 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
                         <button
                           key={`${idx}-${c}`}
                           type="button"
-                          onClick={() => setGiven(String(idx))}
+                          onClick={() => setGiven(c)}
                           className={cn(
                             "rounded-lg border px-3 py-2 text-left text-xs transition-colors",
-                            given === String(idx)
+                            given === c
                               ? "border-primary bg-primary/10 font-medium"
                               : "bg-background hover:bg-muted",
                           )}
