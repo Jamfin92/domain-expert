@@ -179,7 +179,7 @@ const TEMPLATES: Record<string, ConceptTemplate> = {
         "Accurate cardinality prevents over-fetching, duplicate rows, and subtle uniqueness bugs.",
       ),
     reframe: (card, stack) => {
-      const m = /^What is the relationship between\s+(\S+)\s+and\s+(\S+)\??$/i.exec(card.prompt.trim());
+      const m = /^What is the relationship between\s+([^\s?]+)\s+and\s+([^\s?]+)\??$/i.exec(card.prompt.trim());
       if (!m) return card.prompt;
       const a = humanizeSlugOrIdent(m[1]!);
       const b = humanizeSlugOrIdent(m[2]!);
@@ -210,7 +210,7 @@ const TEMPLATES: Record<string, ConceptTemplate> = {
         "Tight entity boundaries keep schemas readable and reduce coupling across features.",
       ),
     reframe: (card, stack) => {
-      const m = /^Which property is NOT on\s+(\S+)\??$/i.exec(card.prompt.trim());
+      const m = /^Which(?: of these)?(?: property)? is NOT (?:a property of|on)\s+([^\s?]+)\??$/i.exec(card.prompt.trim());
       if (!m) return card.prompt;
       const entity = humanizeSlugOrIdent(m[1]!);
       return `Keeping a ${stack} model cohesive means each type holds only its own attributes. Which field below does NOT belong on the ${entity} model?`;
@@ -260,7 +260,7 @@ const TEMPLATES: Record<string, ConceptTemplate> = {
         "Knowing which DTO fields are synthetic prevents invalid write-back assumptions.",
       ),
     reframe: (card, stack) => {
-      const m = /^Which field of\s+(\S+)\s+has no column of that name in\s+(\S+)\??$/i.exec(
+      const m = /^Which field of\s+([^\s?]+)\s+has no column of that name in\s+([^\s?]+)\??$/i.exec(
         card.prompt.trim(),
       );
       if (!m) return card.prompt;
