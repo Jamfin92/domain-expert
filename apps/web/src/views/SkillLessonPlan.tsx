@@ -14,6 +14,7 @@ import {
   type DeckSummary,
   type LessonPacing,
   type NextStudyCard,
+  type PracticeCardFraming,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ export function SkillLessonPlan({
 }): React.ReactElement {
   const [dailyNewCap, setDailyNewCap] = useState(3);
   const [mode, setMode] = useState<"verified" | "flashcard">("verified");
+  const [practiceMode, setPracticeMode] = useState(true);
+  const [practiceCards, setPracticeCards] = useState<Record<string, PracticeCardFraming>>({});
   const [summary, setSummary] = useState<DeckSummary | null>(null);
   const [pacing, setPacing] = useState<LessonPacing | null>(null);
   const [nextCard, setNextCard] = useState<NextStudyCard | null>(null);
@@ -74,6 +77,21 @@ export function SkillLessonPlan({
   useEffect(() => {
     void loadDeck();
   }, [loadDeck]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .skillPractice(packId)
+      .then((res) => {
+        if (!cancelled) setPracticeCards(res.practice.cards ?? {});
+      })
+      .catch(() => {
+        if (!cancelled) setPracticeCards({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [packId]);
 
   const handleCheck = async () => {
     if (!nextCard || busy) return;
@@ -201,6 +219,16 @@ export function SkillLessonPlan({
           </div>
 
           <Button
+            variant={practiceMode ? "secondary" : "outline"}
+            size="sm"
+            data-psq="lesson-toggle-practice"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => setPracticeMode((v) => !v)}
+          >
+            <GraduationCap className="size-3" />
+            {practiceMode ? "Abstract practice" : "Raw 1:1"}
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             className="h-7 gap-1 px-2 text-xs"
@@ -276,7 +304,32 @@ export function SkillLessonPlan({
                 </span>
               ) : null}
             </div>
-            <CardTitle className="text-base leading-snug">{nextCard.card.prompt}</CardTitle>
+            {(() => {
+              const framing = practiceMode ? practiceCards[nextCard.card.id] : undefined;
+              return (
+                <>
+                  {framing ? (
+                    <div
+                      data-psq="lesson-practice-concept"
+                      className="flex flex-wrap items-center gap-1.5 text-[11px]"
+                    >
+                      <Badge variant="secondary" className="font-normal text-[10px]">
+                        {framing.practiceConcept}
+                      </Badge>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {framing.languageContext}
+                      </span>
+                    </div>
+                  ) : null}
+                  <CardTitle className="text-base leading-snug">
+                    {framing ? framing.framedPrompt : nextCard.card.prompt}
+                  </CardTitle>
+                  {framing?.conceptHint && !revealed ? (
+                    <p className="text-xs text-muted-foreground">Focus: {framing.conceptHint}</p>
+                  ) : null}
+                </>
+              );
+            })()}
           </CardHeader>
 
           <CardContent className="space-y-4">
@@ -372,6 +425,22 @@ export function SkillLessonPlan({
                   <div className="mt-1 font-mono text-sm font-semibold">
                     {nextCard.card.canonicalAnswer}
                   </div>
+                  {practiceMode && practiceCards[nextCard.card.id] ? (
+                    <div
+                      data-psq="lesson-practice-takeaway"
+                      className="mt-2.5 space-y-1 rounded-lg border border-primary/20 bg-primary/5 p-2.5 text-xs"
+                    >
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+                        Best-practice takeaway ({practiceCards[nextCard.card.id]!.languageContext})
+                      </div>
+                      <p className="leading-relaxed text-foreground">
+                        {practiceCards[nextCard.card.id]!.teachingTakeaway}
+                      </p>
+                      <p className="font-mono text-[10px] text-muted-foreground">
+                        1:1 extract: {nextCard.card.prompt}
+                      </p>
+                    </div>
+                  ) : null}
                   {nextCard.card.rationale ? (
                     <p className="mt-1.5 text-xs text-muted-foreground">
                       {nextCard.card.rationale}

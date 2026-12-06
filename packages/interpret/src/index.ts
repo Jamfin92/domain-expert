@@ -47,3 +47,17 @@ export {
   type SkillInterpretPersistence,
   type SkillPackGuideCache,
 } from "./skills.js";
+
+export {
+  buildAgenticPracticePrompt,
+  buildDeterministicPracticeCache,
+  detectStackLens,
+  mergePracticeCache,
+  practiceDigestOf,
+  PracticeFramingEngine,
+  verifyPracticeFraming,
+  type PracticeCardFraming,
+  type PracticeFramingCache,
+  type PracticeFramingInput,
+  type PracticePersistence,
+} from "./practice.js";

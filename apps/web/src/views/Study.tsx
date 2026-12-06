@@ -17,6 +17,7 @@ import {
   type CardGloss,
   type DeckSummary,
   type NextStudyCard,
+  type PracticeCardFraming,
   type Section,
   type StudyCardWithProgress,
 } from "@/lib/api";
@@ -76,6 +77,9 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
   // M4 companion plain-English glosses from cached Guide
   const [glosses, setGlosses] = useState<Record<string, CardGloss>>({});
   const [showGloss, setShowGloss] = useState(true);
+  // M6 stack-aware abstract practice framing
+  const [practiceCards, setPracticeCards] = useState<Record<string, PracticeCardFraming>>({});
+  const [practiceMode, setPracticeMode] = useState(true);
 
   const loadDeck = useCallback(async () => {
     setError(null);
@@ -118,6 +122,14 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
       })
       .catch(() => {
         if (!cancelled) setGlosses({});
+      });
+    void api
+      .repoPractice(repoId)
+      .then((res) => {
+        if (!cancelled) setPracticeCards(res.practice.cards ?? {});
+      })
+      .catch(() => {
+        if (!cancelled) setPracticeCards({});
       });
     return () => {
       cancelled = true;
@@ -269,6 +281,18 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
+              variant={practiceMode ? "secondary" : "ghost"}
+              className="h-7 px-2 text-xs"
+              data-psq="study-toggle-practice"
+              onClick={() => setPracticeMode((v) => !v)}
+              title="Switch between stack-aware abstract practice wording and raw 1:1 entity wording"
+            >
+              <BookOpen className="mr-1 size-3" />
+              {practiceMode ? "Abstract practice" : "Raw 1:1"}
+            </Button>
+
+            <Button
+              size="sm"
               variant={mode === "flashcard" ? "secondary" : "ghost"}
               className="h-7 px-2 text-xs"
               onClick={() => setMode(mode === "flashcard" ? "verified" : "flashcard")}
@@ -380,9 +404,34 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
                     : ""}
                 </span>
               </div>
-              <CardTitle className="mt-2 text-base font-medium leading-relaxed whitespace-pre-wrap">
-                {nextCard.card.prompt}
-              </CardTitle>
+              {(() => {
+                const framing = practiceMode ? practiceCards[nextCard.card.id] : undefined;
+                return (
+                  <>
+                    {framing ? (
+                      <div
+                        data-psq="study-practice-concept"
+                        className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]"
+                      >
+                        <Badge variant="secondary" className="font-normal text-[10px]">
+                          {framing.practiceConcept}
+                        </Badge>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {framing.languageContext}
+                        </span>
+                      </div>
+                    ) : null}
+                    <CardTitle className="mt-2 text-base font-medium leading-relaxed whitespace-pre-wrap">
+                      {framing ? framing.framedPrompt : nextCard.card.prompt}
+                    </CardTitle>
+                    {framing?.conceptHint && !revealed ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Focus: {framing.conceptHint}
+                      </p>
+                    ) : null}
+                  </>
+                );
+              })()}
             </CardHeader>
 
             <CardContent className="space-y-4 px-6">
@@ -500,6 +549,23 @@ export function Study({ repoId, repoPath, onSelectEntity }: Props): React.ReactE
                       {nextCard.card.canonicalAnswer}
                     </div>
                   </div>
+
+                  {practiceMode && practiceCards[nextCard.card.id] ? (
+                    <div
+                      data-psq="study-practice-takeaway"
+                      className="space-y-1.5 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs"
+                    >
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-primary">
+                        Best-practice takeaway ({practiceCards[nextCard.card.id]!.languageContext})
+                      </div>
+                      <p className="leading-relaxed text-foreground">
+                        {practiceCards[nextCard.card.id]!.teachingTakeaway}
+                      </p>
+                      <p className="font-mono text-[10px] text-muted-foreground">
+                        1:1 extract: {nextCard.card.prompt}
+                      </p>
+                    </div>
+                  ) : null}
 
                   {nextCard.card.rationale ? (
                     <div className="space-y-1">

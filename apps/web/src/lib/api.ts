@@ -805,7 +805,57 @@ export const api = {
 
   exportSkillDeck: (id: string, format: "tsv" | "apkg", filename = `psq-lesson.${format}`) =>
     downloadFile(`/api/skills/packs/${id}/deck/export?format=${format}`, filename),
+
+  repoPractice: (id: string) => call<PracticeResponse>(`/api/repos/${id}/practice`),
+
+  runRepoPractice: (
+    id: string,
+    opts: { force?: boolean; cloudPolish?: boolean; sync?: boolean } = {},
+  ) =>
+    call<PracticeResponse>(`/api/repos/${id}/practice/run`, {
+      method: "POST",
+      body: JSON.stringify(opts),
+    }),
+
+  skillPractice: (id: string) => call<PracticeResponse>(`/api/skills/packs/${id}/practice`),
+
+  runSkillPractice: (
+    id: string,
+    opts: { force?: boolean; cloudPolish?: boolean; sync?: boolean } = {},
+  ) =>
+    call<PracticeResponse>(`/api/skills/packs/${id}/practice/run`, {
+      method: "POST",
+      body: JSON.stringify(opts),
+    }),
 };
+
+export interface PracticeCardFraming {
+  cardId: string;
+  factHash: string;
+  languageContext: string;
+  practiceConcept: string;
+  framedPrompt: string;
+  teachingTakeaway: string;
+  conceptHint: string;
+  tier: InterpretTier;
+  verified: boolean;
+}
+
+export interface PracticeFramingCache {
+  version: 1;
+  targetId: string;
+  targetName: string;
+  stackLabel: string;
+  digest: string;
+  updatedAt: string;
+  cards: Record<string, PracticeCardFraming>;
+  stats: RepoGuideStats;
+}
+
+export interface PracticeResponse {
+  practice: PracticeFramingCache;
+  status: InterpretJobStatus;
+}
 
 export interface LessonPacing {
   dailyNewCap: number;

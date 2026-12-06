@@ -6,6 +6,7 @@ import express, {
 import { NoEntitiesError, Workspace } from "./workspace.js";
 import { SrsStore } from "./srs-store.js";
 import { InterpretStore } from "./interpret-store.js";
+import { PracticeStore } from "./practice-store.js";
 import { SkillInterpretStore, SkillPackStore } from "./skill-store.js";
 import { buildTaskPacket, collectDrifts } from "./packet.js";
 import { drift, summarizeSkillPack } from "@psq/extract";
@@ -13,7 +14,13 @@ import { blindSpots, checkArea, graphDigestOf, repoGaps, HOW_TO_READ } from "@ps
 import {
   areasFor, journeysOf, refsFor, routeFlow, searchEntities, DEFAULT_FLOW_DEPTH, MATCH_FIELDS,
 } from "@psq/graph";
-import { InterpretEngine, SkillInterpretEngine, type LlmProvider } from "@psq/interpret";
+import {
+  InterpretEngine,
+  PracticeFramingEngine,
+  practiceDigestOf,
+  SkillInterpretEngine,
+  type LlmProvider,
+} from "@psq/interpret";
 import { grade } from "@psq/quiz";
 import { RefVia, Section } from "@psq/schema";
 import {
@@ -173,6 +180,22 @@ export function createApp(
     stateDir: options.stateDir,
     subdir: "skill-srs",
     log: options.log,
+  });
+  const repoPracticeEngine = new PracticeFramingEngine({
+    provider: options.interpretProvider,
+    persistence: new PracticeStore({
+      stateDir: options.stateDir,
+      subdir: "practice",
+      log: options.log,
+    }),
+  });
+  const skillPracticeEngine = new PracticeFramingEngine({
+    provider: options.interpretProvider,
+    persistence: new PracticeStore({
+      stateDir: options.stateDir,
+      subdir: "skill-practice",
+      log: options.log,
+    }),
   });
   const app = express();
   // Mounted before the body parser on purpose: an unauthorized request is
@@ -1326,6 +1349,106 @@ export function createApp(
     res.setHeader("Content-Disposition", `attachment; filename="${safeName}-lesson.apkg"`);
     res.send(Buffer.from(apkg));
   }));
+
+  // -------------------------------------------------------------------------
+  // M6: Stack-Aware Abstract Practice Framing (deterministic + verified LLM)
+  // -------------------------------------------------------------------------
+
+  const repoPracticeInputFor = (repo: NonNullable<ReturnType<Workspace["get"]>>) => {
+    const cards = projectStudyCards(repo.graph, repo.questions);
+    return {
+      targetId: repo.id,
+      targetName: workspace.summarize(repo).name,
+      digest: practiceDigestOf(cards),
+      cards,
+      graph: repo.graph,
+    };
+  };
+
+  app.get("/api/repos/:id/practice", handler((req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const input = repoPracticeInputFor(repo);
+    const practice = repoPracticeEngine.getFramings(input);
+    res.json({ practice, status: repoPracticeEngine.getStatus(repo.id) });
+  }));
+
+  app.post("/api/repos/:id/practice/run", (req, res) => {
+    const repo = workspace.get(String(req.params["id"]));
+    if (!repo) {
+      fail(res, 404, "That repo is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as { force?: unknown; cloudPolish?: unknown; sync?: unknown };
+    const input = repoPracticeInputFor(repo);
+    const runPromise = repoPracticeEngine.run(input, {
+      force: body.force === true,
+      cloudPolish: body.cloudPolish === true,
+    });
+    if (body.sync === true) {
+      void runPromise.then(
+        (practice) => res.json({ practice, status: repoPracticeEngine.getStatus(repo.id) }),
+        (err) => fail(res, 500, err instanceof Error ? err.message : String(err)),
+      );
+      return;
+    }
+    void runPromise.catch(() => undefined);
+    res.status(202).json({
+      practice: repoPracticeEngine.getFramings(input),
+      status: repoPracticeEngine.getStatus(repo.id),
+    });
+  });
+
+  const skillPracticeInputFor = (pack: NonNullable<ReturnType<SkillPackStore["get"]>>) => {
+    const { cards } = projectSkillPackCards(pack);
+    return {
+      targetId: pack.id,
+      targetName: pack.name,
+      digest: practiceDigestOf(cards),
+      cards,
+      pack,
+    };
+  };
+
+  app.get("/api/skills/packs/:id/practice", handler((req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const input = skillPracticeInputFor(pack);
+    const practice = skillPracticeEngine.getFramings(input);
+    res.json({ practice, status: skillPracticeEngine.getStatus(pack.id) });
+  }));
+
+  app.post("/api/skills/packs/:id/practice/run", (req, res) => {
+    const pack = skillPackStore.get(String(req.params["id"]));
+    if (!pack) {
+      fail(res, 404, "That skill pack is not open.");
+      return;
+    }
+    const body = (req.body ?? {}) as { force?: unknown; cloudPolish?: unknown; sync?: unknown };
+    const input = skillPracticeInputFor(pack);
+    const runPromise = skillPracticeEngine.run(input, {
+      force: body.force === true,
+      cloudPolish: body.cloudPolish === true,
+    });
+    if (body.sync === true) {
+      void runPromise.then(
+        (practice) => res.json({ practice, status: skillPracticeEngine.getStatus(pack.id) }),
+        (err) => fail(res, 500, err instanceof Error ? err.message : String(err)),
+      );
+      return;
+    }
+    void runPromise.catch(() => undefined);
+    res.status(202).json({
+      practice: skillPracticeEngine.getFramings(input),
+      status: skillPracticeEngine.getStatus(pack.id),
+    });
+  });
 
   return { app, workspace };
 }
