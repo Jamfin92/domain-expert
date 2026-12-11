@@ -106,8 +106,13 @@ export function detectStack(repoRoot: string): { provider: Provider; basis: Prov
  * synthetic mapped-type keys); members declared in a default-library file or
  * under `node_modules` are dropped, and a tuple has no fields. An alias of a
  * primitive, library or dependency type is no longer a shape.
+ *
+ * 14: fallback TypeScript options (used only when a repo has no root
+ * `tsconfig.json`) switch from `NodeNext`/`NodeNext` to `ESNext`/`Bundler` so
+ * extensionless relative imports in `"type": "module"` repos resolve instead
+ * of degrading to `unknown`.
  */
-export const EXTRACTOR_VERSION = 13;
+export const EXTRACTOR_VERSION = 14;
 
 /**
  * Extract whatever this repo is, alongside a fingerprint of the files that
