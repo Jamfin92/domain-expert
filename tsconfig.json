@@ -14,6 +14,7 @@
     "test/fixtures/mini-fullstack-csharp",
     "test/fixtures/mini-react",
     "test/fixtures/mini-solution-tie",
+    "test/fixtures/mini-esm-no-tsconfig",
     "apps/desktop",
     "apps/web",
     "e2e",

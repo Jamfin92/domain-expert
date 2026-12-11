@@ -1,0 +1,5 @@
+{
+  "name": "mini-esm-no-tsconfig",
+  "private": true,
+  "type": "module"
+}

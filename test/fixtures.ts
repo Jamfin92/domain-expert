@@ -172,6 +172,15 @@ export const MINI_TYPES_ONLY = resolve(here, "fixtures/mini-types-only");
  */
 export const MINI_ALIAS_TARGETS = resolve(here, "fixtures/mini-alias-targets");
 
+/**
+ * An ESM TypeScript package (`"type": "module"`) with no root `tsconfig.json`
+ * and an extensionless relative import (`import type { B } from "./b"`). The
+ * gate on fallback import resolution (F0): under `NodeNext`, the import fails
+ * with TS2835 and `Partial<B>` collapses to `B`; under `Bundler`, it resolves
+ * to `Partial<B>`.
+ */
+export const MINI_ESM_NO_TSCONFIG = resolve(here, "fixtures/mini-esm-no-tsconfig");
+
 /** Neither of the above, so psq must say so rather than report an empty repo. */
 export const NOT_A_PROJECT = resolve(here, "fixtures/not-a-project");
 
