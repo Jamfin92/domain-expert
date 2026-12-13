@@ -4,8 +4,8 @@
 
 > Every claim must cite a graph fact (file:line); say "psq cannot see this" rather than guess.
 
-Provider `efcore`, context `RoutesDbContext`: 4 entities, 0 relations, 30 routes, 0 client calls, 0 components, 10 entity refs, 11 warnings.
-Provenance: routes 30 attribute; calls 16 declared, 6 inferred (2 of them ambiguous); entity refs 10 inferred. Cite `inferred` facts as psq's inference, never as what the repo states.
+Provider `efcore`, context `RoutesDbContext`: 4 entities, 0 relations, 31 routes, 0 client calls, 0 components, 10 entity refs, 10 warnings.
+Provenance: routes 30 attribute, 1 declared; calls 16 declared, 6 inferred (2 of them ambiguous); entity refs 10 inferred. Cite `inferred` facts as psq's inference, never as what the repo states.
 
 ## Areas (districts by `single`)
 
@@ -20,7 +20,7 @@ Provenance: routes 30 attribute; calls 16 declared, 6 inferred (2 of them ambigu
 
 ## Routes
 
-Groups: api (20), bad (1), health (1), legacy (1), m1 (1), m2 (1), partial (1), v1 (3), verbs (1)
+Groups: api (20), bad (1), health (1), legacy (1), m1 (1), m2 (1), partial (1), ping (1), v1 (3), verbs (1)
 - `GET /bad/ok` (Controllers/BadController.cs:19) → BadController.Fine (Controllers/BadController.cs:20)
 - `GET /api/Gadgets/{id}` (Controllers/GadgetsController.cs:19) → GadgetsController.Get (Controllers/GadgetsController.cs:20)
 - `PUT /api/Gadgets/{id}/retire` (Controllers/GadgetsController.cs:22) → GadgetsController.Retire (Controllers/GadgetsController.cs:23)
@@ -51,6 +51,7 @@ Groups: api (20), bad (1), health (1), legacy (1), m1 (1), m2 (1), partial (1), 
 - `GET /api/Widgets/q` (Controllers/WidgetsController.cs:55) → WidgetsController.Qualified (Controllers/WidgetsController.cs:56)
 - `GET /api/Widgets/named` (Controllers/WidgetsController.cs:58) → WidgetsController.Named (Controllers/WidgetsController.cs:59)
 - `DELETE /api/Widgets` (Controllers/WidgetsController.cs:61) → WidgetsController.OnlyName (Controllers/WidgetsController.cs:62)
+- `GET /ping` (Program.cs:5)
 
 ## Flow (route → handler → entities reached through resolved calls, depth ≤ 4)
 
@@ -76,7 +77,7 @@ Groups: api (20), bad (1), health (1), legacy (1), m1 (1), m2 (1), partial (1), 
 - **m1** (route): 1 route (`GET /m1/x`); entities: none mentioned directly
 - **m2** (route): 1 route (`GET /m2/x`); entities: none mentioned directly
 - **partial** (route): 1 route (`GET /partial/one`); entities: none mentioned directly
-- **ping** (route): 1 route (`GET /api/ping`); entities: none mentioned directly
+- **ping** (route): 2 routes (`GET /api/ping`, `GET /ping`); entities: none mentioned directly
 - **reports** (route): 3 routes (`GET /v1/Reports/ByYear/{year}`, `GET /v1/Reports/Summary`, `GET /v1/Reports/Totals`); entities: none mentioned directly
 - **verbs** (route): 1 route (`GET /verbs/kept`); entities: none mentioned directly
 - **widgets** (route): 14 routes (`DELETE /api/Widgets`, `DELETE /api/Widgets/{id}`, `GET /api/Widgets`, `GET /api/Widgets/a`, … 10 more); entities: Widget
@@ -104,7 +105,7 @@ Entities with no relations: Gadget, Part, Sprocket, Widget
 - entities: complete (readers efcore; roots .; 25 files)
 - relations: none-found (readers efcore; roots .; 25 files) — no relationship found among 4 entities of RoutesDbContext
 - shapes: none-found (readers csharp-shapes; roots .; 25 files) — no C# class, record, interface or enum outside the entity set among 25 .cs files
-- routes: complete (readers aspnet-routes; roots .; 25 files)
+- routes: complete (readers aspnet-routes, aspnet-minimal-routes; roots .; 25 files)
 - clientCalls: not-read — no TypeScript reader runs under provider efcore
 - components: not-read — no TypeScript reader runs under provider efcore
 - entityRefs: complete (readers entity-refs; roots .; 25 files)
@@ -114,8 +115,7 @@ Entities with no relations: Gadget, Part, Sprocket, Widget
 
 ## Warnings and what psq cannot see
 
-- by code: route-inherited-not-read 2, route-accept-verbs 1, route-action-name-undecided 1, route-any-verb 1, route-area-not-read 1, route-conventional 1, route-minimal-api 1, route-template-invalid 1, route-template-not-literal 1, route-verb-undecided 1
-- warning [route-minimal-api] Program.cs:5: minimal API MapGet(...) is not read; routes registered this way are not extracted
+- by code: route-inherited-not-read 2, route-accept-verbs 1, route-action-name-undecided 1, route-any-verb 1, route-area-not-read 1, route-conventional 1, route-template-invalid 1, route-template-not-literal 1, route-verb-undecided 1
 - warning [route-conventional] Program.cs:6: conventional routing MapControllerRoute(...) is not read; routes registered this way are not extracted
 - warning [route-area-not-read] Controllers/AuditController.cs:7: controller AuditController is in an area ([Area]); area routes are not read
 - warning [route-template-invalid] Controllers/BadController.cs:8: BadController.Tok: unsupported token [unknown] in template "bad/[unknown]/x"; route not read
@@ -130,6 +130,6 @@ Entities with no relations: Gadget, Part, Sprocket, Widget
 - cannot see: entityRefs are MENTIONS of an entity name inside method bodies, not call sites, and are matched by name only: a same-named class elsewhere is reported as a ref.
 - cannot see: Constructor bodies, comments and #if blocks are not scanned for entity refs.
 - cannot see: Calls are resolved syntactically (DI fields typed by repo interfaces, this/static calls); unresolved calls are counted, not followed, and overloads are not distinguished.
-- cannot see: psq reads ASP.NET ATTRIBUTE routes only. Conventional routing (MapControllerRoute) and minimal APIs (MapGet, MapPost, ...) are not read; they surface as warnings.
+- cannot see: psq reads ASP.NET attribute routes and readable minimal-API registrations (MapGet, MapPost, ...). Conventional routing (MapControllerRoute) and undecided minimal-API registrations are not read; they surface as warnings.
 
 > Every claim must cite a graph fact (file:line); say "psq cannot see this" rather than guess.

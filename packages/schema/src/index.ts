@@ -180,15 +180,18 @@ export const Route = z.object({
   file: z.string(),
   line: z.number().int().nonnegative(),
   /**
-   * `attribute` for an ASP.NET attribute route (the only kind the .NET reader
-   * records); `declared` for an Express registration, which is recorded only
-   * when its path is a string literal.
+   * `attribute` for an ASP.NET attribute route; `declared` for an Express
+   * registration or an ASP.NET minimal-API registration whose prefix is decided
+   * in its own scope; `inferred` for an ASP.NET minimal-API registration whose
+   * prefix came through a single-call-site extension method in another scope.
    */
   source: FactSource,
   /**
-   * The code the route dispatches to, when the reader can name it. Both the
-   * .NET attribute-route reader and the Express reader set it. Express: the
-   * handler is the last argument of the registration call. A reference
+   * The code the route dispatches to, when the reader can name it. The .NET
+   * attribute-route reader sets it from the decorated method; the .NET
+   * minimal-API reader sets it for unambiguous method-group handlers and omits
+   * it for inline lambdas (the route's own `file`/`line` locates them). Express:
+   * the handler is the last argument of the registration call. A reference
    * resolves to its single declaration (`type` = enclosing class, the
    * variable holding an object literal, or — for a plain function — the
    * module file basename without extension). An INLINE function has
@@ -198,7 +201,8 @@ export const Route = z.object({
    * `type` and `method` are the class and method names exactly as an
    * `EntityRef` spells them, so a route joins to the entities its handler
    * mentions by `(handler.type, handler.method)`. `handler.line` is the
-   * method's declaration; `Route.line` is the attribute that declares the route.
+   * method's declaration; `Route.line` is the attribute or `Map*` call that
+   * declares the route.
    */
   handler: z
     .object({
@@ -573,7 +577,7 @@ export const WarningCode = z.enum([
   "route-template-invalid",
   /** `[action]` on a method ending in Async: MVC may trim the suffix, psq cannot see the option. about: `Controller.Action`. */
   "route-action-name-undecided",
-  /** A minimal-API registration (MapGet etc.); not read. about: the registration call. */
+  /** A minimal-API registration (MapGet etc.) whose receiver, scope, prefix or verbs could not be decided; not read. about: the registration call. */
   "route-minimal-api",
   // ---- C# model (`dotnet.ts`) ----
   /** Several declarations of an entity type; the first was taken. about: the type. */

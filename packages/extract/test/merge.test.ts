@@ -632,7 +632,7 @@ describe("fullstack with the node root at the repo root", () => {
       const g = extract(root);
       expect(g.provider).toBe("fullstack");
       expect(g.coverage.routes.roots).toEqual(["."]);
-      expect(g.coverage.routes.readers).toEqual(["aspnet-routes", "express-routes"]);
+      expect(g.coverage.routes.readers).toEqual(["aspnet-routes", "aspnet-minimal-routes", "express-routes"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

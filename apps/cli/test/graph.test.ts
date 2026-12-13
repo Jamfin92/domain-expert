@@ -45,7 +45,7 @@ describe("psq graph warnings", () => {
     const header = lines.map((l) => /^(\d+) warning\(s\):$/.exec(l)).filter((m) => m !== null);
     expect(header).toHaveLength(1);
     const n = Number(header[0]![1]);
-    expect(n).toBe(11);
+    expect(n).toBe(10);
 
     const tagged = lines.filter((l) => /^ {2}- \[route-[a-z-]+\] /.test(l));
     expect(tagged).toHaveLength(n);

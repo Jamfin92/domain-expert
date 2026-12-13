@@ -15,43 +15,52 @@ import { MINI_EFCORE_REFS } from "./fixtures.js";
 const ROUTES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures/mini-aspnet-routes");
 
 const C = "Controllers";
-type Row = [method: string, path: string, file: string, attr: number, type: string, action: string, at: number];
+type Row = [
+  method: string,
+  path: string,
+  file: string,
+  line: number,
+  source: string,
+  type: string | null,
+  action: string | null,
+  at: number | null,
+];
 
 const EXPECTED: Row[] = [
-  ["GET", "/bad/ok", `${C}/BadController.cs`, 19, "BadController", "Fine", 20],
-  ["GET", "/api/Gadgets/{id}", `${C}/GadgetsController.cs`, 19, "GadgetsController", "Get", 20],
-  ["PUT", "/api/Gadgets/{id}/retire", `${C}/GadgetsController.cs`, 22, "GadgetsController", "Retire", 23],
-  ["GET", "/api/Gadgets/deep", `${C}/GadgetsController.cs`, 29, "GadgetsController", "Deep", 30],
-  ["GET", "/api/Gadgets/calc", `${C}/GadgetsController.cs`, 32, "GadgetsController", "Calc", 33],
-  ["GET", "/api/Gadgets/{id}/opaque", `${C}/GadgetsController.cs`, 39, "GadgetsController", "Opaque", 40],
-  ["GET", "/legacy/items", `${C}/LegacyController.cs`, 6, "LegacyController", "Items", 7],
-  ["GET", "/m1/x", `${C}/MultiController.cs`, 9, "MultiController", "X", 10],
-  ["GET", "/m2/x", `${C}/MultiController.cs`, 9, "MultiController", "X", 10],
-  ["GET", "/partial/one", `${C}/PartialController.Actions.cs`, 7, "PartialController", "One", 8],
-  ["GET", "/v1/Reports/Summary", `${C}/ReportsController.cs`, 8, "ReportsController", "Summary", 9],
-  ["GET", "/v1/Reports/ByYear/{year}", `${C}/ReportsController.cs`, 11, "ReportsController", "ByYear", 12],
-  ["GET", "/v1/Reports/Totals", `${C}/ReportsController.cs`, 15, "ReportsController", "Sums", 16],
-  ["GET", "/verbs/kept", `${C}/VerbsController.cs`, 11, "VerbsController", "Kept", 12],
-  ["GET", "/api/Widgets", `${C}/WidgetsController.cs`, 13, "WidgetsController", "List", 14],
-  ["GET", "/api/Widgets/{id:int}", `${C}/WidgetsController.cs`, 16, "WidgetsController", "Get", 17],
-  ["POST", "/api/Widgets", `${C}/WidgetsController.cs`, 23, "WidgetsController", "Create", 24],
-  ["PUT", "/api/Widgets/{id}", `${C}/WidgetsController.cs`, 26, "WidgetsController", "Update", 27],
-  ["DELETE", "/api/Widgets/{id}", `${C}/WidgetsController.cs`, 29, "WidgetsController", "Remove", 30],
-  ["PATCH", "/api/Widgets/{id}/rename", `${C}/WidgetsController.cs`, 32, "WidgetsController", "Rename", 33],
-  ["GET", "/health", `${C}/WidgetsController.cs`, 35, "WidgetsController", "Health", 36],
-  ["GET", "/api/ping", `${C}/WidgetsController.cs`, 38, "WidgetsController", "Ping", 39],
-  ["GET", "/api/Widgets/search", `${C}/WidgetsController.cs`, 41, "WidgetsController", "Search", 43],
-  ["GET", "/api/Widgets/a", `${C}/WidgetsController.cs`, 45, "WidgetsController", "Multi", 47],
-  ["POST", "/api/Widgets/b", `${C}/WidgetsController.cs`, 46, "WidgetsController", "Multi", 47],
-  ["GET", "/api/Widgets/by-code/{code:regex(^[a-z]+$)}", `${C}/WidgetsController.cs`, 49, "WidgetsController", "ByCode", 50],
-  ["GET", "/api/Widgets/lit[x]", `${C}/WidgetsController.cs`, 52, "WidgetsController", "Literal", 53],
-  ["GET", "/api/Widgets/q", `${C}/WidgetsController.cs`, 55, "WidgetsController", "Qualified", 56],
-  ["GET", "/api/Widgets/named", `${C}/WidgetsController.cs`, 58, "WidgetsController", "Named", 59],
-  ["DELETE", "/api/Widgets", `${C}/WidgetsController.cs`, 61, "WidgetsController", "OnlyName", 62],
+  ["GET", "/bad/ok", `${C}/BadController.cs`, 19, "attribute", "BadController", "Fine", 20],
+  ["GET", "/api/Gadgets/{id}", `${C}/GadgetsController.cs`, 19, "attribute", "GadgetsController", "Get", 20],
+  ["PUT", "/api/Gadgets/{id}/retire", `${C}/GadgetsController.cs`, 22, "attribute", "GadgetsController", "Retire", 23],
+  ["GET", "/api/Gadgets/deep", `${C}/GadgetsController.cs`, 29, "attribute", "GadgetsController", "Deep", 30],
+  ["GET", "/api/Gadgets/calc", `${C}/GadgetsController.cs`, 32, "attribute", "GadgetsController", "Calc", 33],
+  ["GET", "/api/Gadgets/{id}/opaque", `${C}/GadgetsController.cs`, 39, "attribute", "GadgetsController", "Opaque", 40],
+  ["GET", "/legacy/items", `${C}/LegacyController.cs`, 6, "attribute", "LegacyController", "Items", 7],
+  ["GET", "/m1/x", `${C}/MultiController.cs`, 9, "attribute", "MultiController", "X", 10],
+  ["GET", "/m2/x", `${C}/MultiController.cs`, 9, "attribute", "MultiController", "X", 10],
+  ["GET", "/partial/one", `${C}/PartialController.Actions.cs`, 7, "attribute", "PartialController", "One", 8],
+  ["GET", "/v1/Reports/Summary", `${C}/ReportsController.cs`, 8, "attribute", "ReportsController", "Summary", 9],
+  ["GET", "/v1/Reports/ByYear/{year}", `${C}/ReportsController.cs`, 11, "attribute", "ReportsController", "ByYear", 12],
+  ["GET", "/v1/Reports/Totals", `${C}/ReportsController.cs`, 15, "attribute", "ReportsController", "Sums", 16],
+  ["GET", "/verbs/kept", `${C}/VerbsController.cs`, 11, "attribute", "VerbsController", "Kept", 12],
+  ["GET", "/api/Widgets", `${C}/WidgetsController.cs`, 13, "attribute", "WidgetsController", "List", 14],
+  ["GET", "/api/Widgets/{id:int}", `${C}/WidgetsController.cs`, 16, "attribute", "WidgetsController", "Get", 17],
+  ["POST", "/api/Widgets", `${C}/WidgetsController.cs`, 23, "attribute", "WidgetsController", "Create", 24],
+  ["PUT", "/api/Widgets/{id}", `${C}/WidgetsController.cs`, 26, "attribute", "WidgetsController", "Update", 27],
+  ["DELETE", "/api/Widgets/{id}", `${C}/WidgetsController.cs`, 29, "attribute", "WidgetsController", "Remove", 30],
+  ["PATCH", "/api/Widgets/{id}/rename", `${C}/WidgetsController.cs`, 32, "attribute", "WidgetsController", "Rename", 33],
+  ["GET", "/health", `${C}/WidgetsController.cs`, 35, "attribute", "WidgetsController", "Health", 36],
+  ["GET", "/api/ping", `${C}/WidgetsController.cs`, 38, "attribute", "WidgetsController", "Ping", 39],
+  ["GET", "/api/Widgets/search", `${C}/WidgetsController.cs`, 41, "attribute", "WidgetsController", "Search", 43],
+  ["GET", "/api/Widgets/a", `${C}/WidgetsController.cs`, 45, "attribute", "WidgetsController", "Multi", 47],
+  ["POST", "/api/Widgets/b", `${C}/WidgetsController.cs`, 46, "attribute", "WidgetsController", "Multi", 47],
+  ["GET", "/api/Widgets/by-code/{code:regex(^[a-z]+$)}", `${C}/WidgetsController.cs`, 49, "attribute", "WidgetsController", "ByCode", 50],
+  ["GET", "/api/Widgets/lit[x]", `${C}/WidgetsController.cs`, 52, "attribute", "WidgetsController", "Literal", 53],
+  ["GET", "/api/Widgets/q", `${C}/WidgetsController.cs`, 55, "attribute", "WidgetsController", "Qualified", 56],
+  ["GET", "/api/Widgets/named", `${C}/WidgetsController.cs`, 58, "attribute", "WidgetsController", "Named", 59],
+  ["DELETE", "/api/Widgets", `${C}/WidgetsController.cs`, 61, "attribute", "WidgetsController", "OnlyName", 62],
+  ["GET", "/ping", "Program.cs", 5, "declared", null, null, null],
 ];
 
 const EXPECTED_WARNINGS = [
-  "Program.cs:5: minimal API MapGet(...) is not read; routes registered this way are not extracted",
   "Program.cs:6: conventional routing MapControllerRoute(...) is not read; routes registered this way are not extracted",
   `${C}/AuditController.cs:7: controller AuditController is in an area ([Area]); area routes are not read`,
   `${C}/BadController.cs:8: BadController.Tok: unsupported token [unknown] in template "bad/[unknown]/x"; route not read`,
@@ -66,7 +75,6 @@ const EXPECTED_WARNINGS = [
 
 /** The `WarningCode` of each EXPECTED_WARNINGS entry, index for index (P2b). */
 const EXPECTED_CODES = [
-  "route-minimal-api",
   "route-conventional",
   "route-area-not-read",
   "route-template-invalid",
@@ -81,7 +89,6 @@ const EXPECTED_CODES = [
 
 /** The `about` of each EXPECTED_WARNINGS entry, index for index (P2b fix round 1). */
 const EXPECTED_ABOUT = [
-  "MapGet",
   "MapControllerRoute",
   "AuditController",
   "BadController.Tok",
@@ -99,10 +106,19 @@ describe("mini ASP.NET attribute-routing fixture", () => {
 
   it("reads exactly the hand-derived routes, in order", () => {
     const got: Row[] = g.routes.map((r) => [
-      r.method, r.path, r.file, r.line, r.handler!.type, r.handler!.method, r.handler!.line,
+      r.method,
+      r.path,
+      r.file,
+      r.line,
+      r.source,
+      r.handler?.type ?? null,
+      r.handler?.method ?? null,
+      r.handler?.line ?? null,
     ]);
     expect(got).toEqual(EXPECTED);
-    for (const r of g.routes) expect(r.handler!.file).toBe(r.file);
+    for (const r of g.routes) {
+      if (r.handler) expect(r.handler.file).toBe(r.file);
+    }
   });
 
   it("warns on every unsupported form, and only on those", () => {
@@ -117,7 +133,9 @@ describe("mini ASP.NET attribute-routing fixture", () => {
   });
 
   it("emits no route for an unsupported form", () => {
-    const handlers = new Set(g.routes.map((r) => `${r.handler!.type}.${r.handler!.method}`));
+    const handlers = new Set(
+      g.routes.filter((r) => r.handler).map((r) => `${r.handler!.type}.${r.handler!.method}`),
+    );
     for (const not of [
       "AuditController.Index", "VerbsController.Both", "BadController.Tok", "BadController.Lit",
       "BadController.Verbless", "BadController.Undecided", "AsyncController.FetchAsync",
@@ -126,8 +144,9 @@ describe("mini ASP.NET attribute-routing fixture", () => {
     ]) {
       expect(handlers.has(not), not).toBe(false);
     }
-    // minimal APIs and conventional routing never become routes
-    expect(g.routes.some((r) => r.path === "/ping" && r.file === "Program.cs")).toBe(false);
+    // Program.cs /ping is a readable minimal-API route (declared, no handler); commented /old and conventional routes are not.
+    expect(g.routes.some((r) => r.path === "/ping" && r.file === "Program.cs" && r.source === "declared" && !r.handler)).toBe(true);
+    expect(g.routes.some((r) => r.path === "/old" && r.file === "Program.cs")).toBe(false);
   });
 
   it("joins a route's handler to the entities that handler mentions", () => {

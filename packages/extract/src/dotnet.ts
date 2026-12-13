@@ -8,6 +8,7 @@ import { entityConfigs, enumMemberArg, lambdaMembers, type EntityConfig } from "
 import { collectEntityRefs } from "./csharp/entity-refs.js";
 import { collectCalls } from "./csharp/calls.js";
 import { readAspNetRoutes, scanUnattributedRouting } from "./csharp/routes.js";
+import { readMinimalApiRoutes, type MinimalRouteInput } from "./csharp/minimal-routes.js";
 import { isTestFile, repoRelative, walk, walkHitLimit, WALK_LIMIT } from "./files.js";
 import {
   facet, noneFound, notRead, pairingCoverage, skips, type ReaderGraph, type ReaderRun,
@@ -290,6 +291,7 @@ export function extractDotnet(
   const migrationsSkipped = allCs.length - files.length;
 
   const parses: FileParse[] = [];
+  const minimalInputs: MinimalRouteInput[] = [];
   let unreadable = 0;
   for (const f of files) {
     const rel = repoRelative(repoRoot, f);
@@ -297,6 +299,7 @@ export function extractDotnet(
       const src = readFileSync(f, "utf8");
       const p = parseCSharp(src, rel);
       parses.push(p);
+      minimalInputs.push({ file: rel, src, parse: p });
       warnings.append(p.warnings);
       warnings.append(scanUnattributedRouting(src, rel));
     } catch (err) {
@@ -325,8 +328,17 @@ export function extractDotnet(
   // The method call graph needs no DbContext, so a repo without one still gets it.
   const { calls, unresolved: unresolvedCalls } = collectCalls(parses);
 
-  const { routes, warnings: routeWarnings } = readAspNetRoutes(parses);
+  const { routes: attrRoutes, warnings: routeWarnings } = readAspNetRoutes(parses);
+  const { routes: minRoutes, warnings: minRouteWarnings } = readMinimalApiRoutes(minimalInputs);
+  const routes = [...attrRoutes, ...minRoutes].sort(
+    (a, b) =>
+      (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) ||
+      a.line - b.line ||
+      (a.method < b.method ? -1 : a.method > b.method ? 1 : 0) ||
+      (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+  );
   warnings.append(routeWarnings);
+  warnings.append(minRouteWarnings);
 
   // One reader run over every parsed `.cs` file; each facet below shares it.
   // The C# readers do not apply `isTestFile`, so nothing is skipped as a test.
@@ -367,7 +379,7 @@ export function extractDotnet(
       entities: noneFound(run, ["efcore"], noContext),
       relations: noneFound(run, ["efcore"], noContext),
       shapes: notRead(afterContext),
-      routes: facet(memberRun, ["aspnet-routes"], routes.length, routesEmpty(parses.length)),
+      routes: facet(memberRun, ["aspnet-routes", "aspnet-minimal-routes"], routes.length, routesEmpty(parses.length)),
       clientCalls: notTs(),
       components: notTs(),
       entityRefs: notRead(afterContext),
@@ -752,7 +764,7 @@ export function extractDotnet(
     ),
     shapes: facet(run, ["csharp-shapes"], shapes.length,
       `no C# class, record, interface or enum outside the entity set among ${parses.length} .cs files`),
-    routes: facet(memberRun, ["aspnet-routes"], routes.length, routesEmpty(parses.length)),
+    routes: facet(memberRun, ["aspnet-routes", "aspnet-minimal-routes"], routes.length, routesEmpty(parses.length)),
     clientCalls: notTs(),
     components: notTs(),
     entityRefs: facet(memberRun, ["entity-refs"], entityRefs.length,
@@ -788,7 +800,7 @@ export function extractDotnet(
 }
 
 function routesEmpty(files: number): string {
-  return `no attribute-routed ASP.NET action among ${files} .cs files`;
+  return `no attribute-routed ASP.NET action or readable minimal-API registration among ${files} .cs files`;
 }
 
 function callsEmpty(files: number): string {

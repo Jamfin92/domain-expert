@@ -6,10 +6,12 @@ import type { AttributeRef, FileParse, MethodDecl, TypeDecl } from "./structure.
 /**
  * ASP.NET Core attribute routing, read from the structural parse.
  *
- * Attribute routes are the only form psq reads. Everything else that can put an
- * HTTP route on a .NET app -- conventional routing, minimal APIs, `[AcceptVerbs]`,
- * areas -- is reported through `warnings` and produces no route. A missing route
- * costs one question; a guessed route costs the premise of the tool.
+ * Attribute routes live here; minimal-API registrations (`MapGet`, `MapPost`,
+ * etc.) are read by `minimal-routes.ts`. Everything else that can put an HTTP
+ * route on a .NET app -- conventional routing, undecided minimal-API calls,
+ * `[AcceptVerbs]`, areas -- is reported through `warnings` and produces no
+ * route. A missing route costs one question; a guessed route costs the premise
+ * of the tool.
  *
  * Route paths keep ASP.NET's own syntax (`/api/courses/{id:int}`): the leading
  * slash is added, parameters and constraints are left as written. Reconciling
@@ -37,7 +39,7 @@ function attrKey(a: AttributeRef): string {
 type Template = { kind: "none" } | { kind: "literal"; value: string } | { kind: "unreadable" };
 
 /** A plain `"..."` literal's content, or null for anything psq will not evaluate. */
-function plainString(raw: string): string | null {
+export function plainString(raw: string): string | null {
   if (raw.length < 2 || !raw.startsWith('"') || !raw.endsWith('"')) return null;
   const inner = raw.slice(1, -1);
   if (inner.includes('"') || inner.includes("\\")) return null; // concatenation, raw string, escapes
@@ -129,7 +131,7 @@ export function combineTemplates(cls: string | null, action: string | null): str
   return `${c.replace(/\/+$/, "")}/${a}`;
 }
 
-function toPath(template: string): string {
+export function toPath(template: string): string {
   const t = template.replace(/^~?\/+/, "").replace(/\/+$/, "");
   return `/${t}`;
 }
@@ -419,20 +421,21 @@ export function readAspNetRoutes(parses: FileParse[]): RouteReadResult {
   return { routes, warnings: warnings.records };
 }
 
-const MINIMAL = new Set(["MapGet", "MapPost", "MapPut", "MapDelete", "MapPatch", "MapMethods"]);
 const CONVENTIONAL = new Set([
   "MapControllerRoute", "MapDefaultControllerRoute", "MapAreaControllerRoute",
   "UseMvc", "UseMvcWithDefaultRoute",
 ]);
 
 /**
- * Registrations that put routes on the app without an attribute. Token-based, so
- * a name in a comment or string never fires; requires a `.` before the name and a
- * `(` after, so a method DECLARED with one of these names does not either. Runs
- * over the lexed source because top-level statements (`Program.cs`) are not types.
+ * Conventional routing calls that put routes on the app without an attribute.
+ * Minimal-API `Map*` registrations are owned by `readMinimalApiRoutes`.
+ * Token-based, so a name in a comment or string never fires; requires a `.`
+ * before the name and a `(` after, so a method DECLARED with one of these names
+ * does not either. Runs over the lexed source because top-level statements
+ * (`Program.cs`) are not types.
  */
 export function scanUnattributedRouting(src: string, file: string): WarningRecord[] {
-  if (!/Map(Get|Post|Put|Delete|Patch|Methods|ControllerRoute|DefaultControllerRoute|AreaControllerRoute)|UseMvc/.test(src)) {
+  if (!/Map(ControllerRoute|DefaultControllerRoute|AreaControllerRoute)|UseMvc/.test(src)) {
     return [];
   }
   const out = new Warnings();
@@ -440,11 +443,7 @@ export function scanUnattributedRouting(src: string, file: string): WarningRecor
   for (let i = 1; i < toks.length - 1; i++) {
     const t = toks[i]!;
     if (toks[i - 1]!.text !== "." || toks[i + 1]!.text !== "(") continue;
-    if (MINIMAL.has(t.text)) {
-      out.push("route-minimal-api", `${file}:${t.line}: minimal API ${t.text}(...) is not read; routes registered this way are not extracted`, {
-        file, line: t.line, about: t.text,
-      });
-    } else if (CONVENTIONAL.has(t.text)) {
+    if (CONVENTIONAL.has(t.text)) {
       out.push("route-conventional", `${file}:${t.line}: conventional routing ${t.text}(...) is not read; routes registered this way are not extracted`, {
         file, line: t.line, about: t.text,
       });

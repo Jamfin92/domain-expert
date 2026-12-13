@@ -40,7 +40,11 @@ describe("provenance on every fact, never on an absence (fixture sweep)", () => 
 
     for (const r of g.routes) {
       const at = `${name} route ${r.method} ${r.path}`;
-      expect(r.source, at).toBe(r.file.endsWith(".cs") ? "attribute" : "declared");
+      if (r.file.endsWith(".cs")) {
+        expect(["attribute", "declared", "inferred"], at).toContain(r.source);
+      } else {
+        expect(r.source, at).toBe("declared");
+      }
     }
     for (const c of g.clientCalls) {
       const at = `${name} clientCall ${c.file}:${c.line}`;

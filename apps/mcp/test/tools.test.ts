@@ -258,7 +258,7 @@ describe("warnings", () => {
   it("carries one typed record per warning, grouped by code", () => {
     tools.open_repo.run(ctx, { path: MINI_ASPNET_ROUTES });
     const w = tools.warnings.run(ctx, {}) as Json;
-    expect(w.count).toBe(11);
+    expect(w.count).toBe(10);
     expect(w.records).toHaveLength(w.count);
     expect(w.records.map((r: Json) => r.text)).toEqual(w.warnings);
     for (const r of w.records) expect(WarningCode.options).toContain(r.code);
@@ -274,7 +274,7 @@ describe("warnings", () => {
     const expected = [...acc.entries()]
       .map(([code, e]) => ({ code, count: e.count, files: e.files.size }))
       .sort((a, b) => (a.count !== b.count ? b.count - a.count : a.code < b.code ? -1 : 1));
-    expect(expected).toHaveLength(10);
+    expect(expected).toHaveLength(9);
     expect(expected[0]).toEqual({ code: "route-inherited-not-read", count: 2, files: 1 });
     expect(w.byCode).toEqual(expected);
   });
@@ -511,7 +511,8 @@ describe("provenance on projected facts (P2c-ii)", () => {
     const o = tools.overview.run(ctx, {}) as Json;
     const routes = o.routeGroups.flatMap((x: Json) => x.routes);
     expect(routes.length).toBeGreaterThan(0);
-    expect(routes.every((r: Json) => r.source === "attribute")).toBe(true);
+    expect(routes.every((r: Json) => r.source === "attribute" || r.source === "declared")).toBe(true);
+    expect(routes.some((r: Json) => r.source === "attribute")).toBe(true);
   });
 });
 
@@ -526,7 +527,7 @@ describe("brief provenance line", () => {
 
   it("pins the exact line on fixtures with each family", () => {
     expect(provLines(briefOf(MINI_ASPNET_ROUTES))).toEqual([
-      "Provenance: routes 30 attribute; calls 16 declared, 6 inferred (2 of them ambiguous); entity refs 10 inferred." + CITE,
+      "Provenance: routes 30 attribute, 1 declared; calls 16 declared, 6 inferred (2 of them ambiguous); entity refs 10 inferred." + CITE,
     ]);
     expect(provLines(briefOf(MINI_FULLSTACK_REACT))).toEqual([
       "Provenance: routes 2 declared; client calls 6 of 8 matched (6 inferred); " +
@@ -647,27 +648,27 @@ describe("same-named methods in different files", () => {
 });
 
 describe("routes on a .NET repo", () => {
-  it("states that only attribute routes are read, and that zero routes is not zero endpoints", () => {
+  it("states which ASP.NET route forms are read, and that zero routes is not zero endpoints", () => {
     openRefs();
     const spots = (tools.warnings.run(ctx, {}) as Json).cannotSee.join("\n");
-    expect(spots).toMatch(/ATTRIBUTE routes only/);
-    expect(spots).toMatch(/minimal APIs/);
-    expect(spots).toContain("psq found no attribute routes; the API may still have endpoints psq cannot see");
+    expect(spots).toMatch(/attribute routes and readable minimal-API/);
+    expect(spots).toMatch(/undecided minimal-API/);
+    expect(spots).toContain("psq found no attribute or minimal-API routes; the API may still have endpoints psq cannot see");
     const b = tools.brief.run(ctx, {}) as string;
-    expect(b).toContain("cannot see: psq found no attribute routes; the API may still have endpoints psq cannot see");
+    expect(b).toContain("cannot see: psq found no attribute or minimal-API routes; the API may still have endpoints psq cannot see");
   });
 
-  it("does not claim 'no attribute routes' when routes exist", () => {
+  it("does not claim 'no attribute or minimal-API routes' when routes exist", () => {
     tools.open_repo.run(ctx, { path: MINI_ASPNET_ROUTES });
     const spots = (tools.warnings.run(ctx, {}) as Json).cannotSee.join("\n");
-    expect(spots).toMatch(/ATTRIBUTE routes only/);
-    expect(spots).not.toContain("found no attribute routes");
+    expect(spots).toMatch(/attribute routes and readable minimal-API/);
+    expect(spots).not.toContain("found no attribute or minimal-API routes");
   });
 
-  it("does not mention attribute routes for a repo that is not .NET", () => {
+  it("does not mention ASP.NET routes for a repo that is not .NET", () => {
     openReact();
     const spots = (tools.warnings.run(ctx, {}) as Json).cannotSee.join("\n");
-    expect(spots).not.toMatch(/ATTRIBUTE/);
+    expect(spots).not.toMatch(/ASP\.NET/);
   });
 
   it("reports matched/total when most client calls are unmatched", () => {
@@ -843,14 +844,14 @@ describe("brief warnings", () => {
     const byCodeLines = b.split("\n").filter((l) => l.startsWith("- by code: "));
     expect(byCodeLines).toEqual([
       "- by code: route-inherited-not-read 2, route-accept-verbs 1, route-action-name-undecided 1, " +
-        "route-any-verb 1, route-area-not-read 1, route-conventional 1, route-minimal-api 1, " +
+        "route-any-verb 1, route-area-not-read 1, route-conventional 1, " +
         "route-template-invalid 1, route-template-not-literal 1, route-verb-undecided 1",
     ]);
     const at = b.indexOf("- by code: ");
     expect(at).toBeGreaterThan(b.indexOf("## Warnings"));
     expect(at).toBeLessThan(b.indexOf("- warning ["));
     const lines = warningLines(b);
-    expect(lines).toHaveLength(11);
+    expect(lines).toHaveLength(10);
     for (const l of lines) expect(l).toMatch(/^- warning \[[a-z-]+\] /);
     expect(b).not.toMatch(/more warnings not shown/);
   });

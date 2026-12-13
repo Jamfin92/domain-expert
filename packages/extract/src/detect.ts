@@ -106,8 +106,12 @@ export function detectStack(repoRoot: string): { provider: Provider; basis: Prov
  * synthetic mapped-type keys); members declared in a default-library file or
  * under `node_modules` are dropped, and a tuple has no fields. An alias of a
  * primitive, library or dependency type is no longer a shape.
+ *
+ * 14: ASP.NET minimal-API route extraction (`MapGet`/`MapPost`/`MapPut`/
+ * `MapDelete`/`MapPatch`/`MapMethods`, `MapGroup` prefixes, single-call-site
+ * extension methods); coverage adds `aspnet-minimal-routes`.
  */
-export const EXTRACTOR_VERSION = 13;
+export const EXTRACTOR_VERSION = 14;
 
 /**
  * Extract whatever this repo is, alongside a fingerprint of the files that

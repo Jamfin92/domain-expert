@@ -75,6 +75,14 @@ export const MINI_NODE = resolve(here, "fixtures/mini-node");
 export const MINI_FULLSTACK = resolve(here, "fixtures/mini-fullstack");
 
 /**
+ * Hermetic ASP.NET Core minimal-API fixture with an EF Core DbContext (two
+ * entities) and a small TS client so route extraction, group prefix folding,
+ * extension-method call sites, undecided warnings, coverage readers and
+ * end-to-end client-call linking are all gated in one place.
+ */
+export const MINI_MINIMAL_API = resolve(here, "fixtures/mini-minimal-api");
+
+/**
  * The only fixture holding C# and React together, and the gate on full-stack
  * detection and the two-root merge.
  *

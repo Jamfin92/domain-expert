@@ -150,15 +150,16 @@ describe("readAspNetRoutes", () => {
 });
 
 describe("scanUnattributedRouting", () => {
-  it("fires on a call, not on a comment, a string, or a declaration", () => {
+  it("fires on a conventional routing call, not on a comment, a string, a declaration, or minimal APIs", () => {
     const src = [
-      "// app.MapGet(\"/c\", f);",
-      "var s = \"app.MapPost(x)\";",
-      "static class E { public static void MapPut(this object o) {} }",
+      "// app.MapControllerRoute(\"c\", \"{controller}\");",
+      "var s = \"app.UseMvc(x)\";",
+      "static class E { public static void MapControllerRoute(this object o) {} }",
       "app.MapDelete(\"/d\", f);",
+      "app.MapControllerRoute(\"default\", \"{controller=Home}/{action=Index}\");",
     ].join("\n");
     expect(scanUnattributedRouting(src, "P.cs").map((w) => w.text)).toEqual([
-      "P.cs:4: minimal API MapDelete(...) is not read; routes registered this way are not extracted",
+      "P.cs:5: conventional routing MapControllerRoute(...) is not read; routes registered this way are not extracted",
     ]);
   });
 

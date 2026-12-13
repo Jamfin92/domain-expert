@@ -4,9 +4,9 @@
 
 > Every claim must cite a graph fact (file:line); say "psq cannot see this" rather than guess.
 
-Provider `efcore`: 30 routes (30 with a handler), 30 journeys in 11 areas, 0 client calls (0 matched to a route), 0 components, 4 entities, 10 entity refs; calls followed to depth 4.
-Provenance: routes 30 attribute; calls 16 declared, 6 inferred (2 of them ambiguous); entity refs 10 inferred. Cite `inferred` facts as psq's inference, never as what the repo states.
-Stack: languages csharp (declared; evidence: 25 .cs files); frameworks aspnet-core (attribute; evidence: ASP.NET attribute routes), ef-core (declared; evidence: DbContext RoutesDbContext); kinds api (declared; evidence: 30 extracted HTTP route(s)); databases RoutesDbContext [efcore] (declared; evidence: DbContext RoutesDbContext (4 entities)).
+Provider `efcore`: 31 routes (30 with a handler), 30 journeys in 11 areas, 0 client calls (0 matched to a route), 0 components, 4 entities, 10 entity refs; calls followed to depth 4.
+Provenance: routes 30 attribute, 1 declared; calls 16 declared, 6 inferred (2 of them ambiguous); entity refs 10 inferred. Cite `inferred` facts as psq's inference, never as what the repo states.
+Stack: languages csharp (declared; evidence: 25 .cs files); frameworks aspnet-core (attribute; evidence: ASP.NET attribute routes), ef-core (declared; evidence: DbContext RoutesDbContext); kinds api (declared; evidence: 31 extracted HTTP route(s)); databases RoutesDbContext [efcore] (declared; evidence: DbContext RoutesDbContext (4 entities)).
 no client code read
 
 ## How to read this
@@ -221,7 +221,8 @@ no client code read
 
 ## Where the trail stops
 
-- routes with no handler psq could name: 0
+- routes with no handler psq could name: 1
+  - `GET /ping` at Program.cs:5
 - client calls that match no route psq read (unmatched): 0
 - matched client calls attributed to no component (unattributed): 0
 
@@ -231,6 +232,6 @@ no client code read
 - entityRefs are MENTIONS of an entity name inside method bodies, not call sites, and are matched by name only: a same-named class elsewhere is reported as a ref.
 - Constructor bodies, comments and #if blocks are not scanned for entity refs.
 - Calls are resolved syntactically (DI fields typed by repo interfaces, this/static calls); unresolved calls are counted, not followed, and overloads are not distinguished.
-- psq reads ASP.NET ATTRIBUTE routes only. Conventional routing (MapControllerRoute) and minimal APIs (MapGet, MapPost, ...) are not read; they surface as warnings.
+- psq reads ASP.NET attribute routes and readable minimal-API registrations (MapGet, MapPost, ...). Conventional routing (MapControllerRoute) and undecided minimal-API registrations are not read; they surface as warnings.
 
 > Every claim must cite a graph fact (file:line); say "psq cannot see this" rather than guess.

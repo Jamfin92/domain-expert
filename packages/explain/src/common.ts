@@ -192,8 +192,8 @@ export const LIMITS = {
   },
   attributeRoutes: {
     text:
-      "psq reads ASP.NET ATTRIBUTE routes only. Conventional routing (MapControllerRoute) and " +
-      "minimal APIs (MapGet, MapPost, ...) are not read; they surface as warnings.",
+      "psq reads ASP.NET attribute routes and readable minimal-API registrations (MapGet, MapPost, ...). " +
+      "Conventional routing (MapControllerRoute) and undecided minimal-API registrations are not read; they surface as warnings.",
     see: isDotnet,
   },
   missingRoutes: {
@@ -203,7 +203,7 @@ export const LIMITS = {
     see: (g) =>
       isDotnet(g) &&
       g.routes.length === 0 &&
-      "psq found no attribute routes; the API may still have endpoints psq cannot see.",
+      "psq found no attribute or minimal-API routes; the API may still have endpoints psq cannot see.",
   },
   clientMatch: {
     text:

@@ -568,9 +568,11 @@ describe("G23: the extractor bump", () => {
     // bump; H-d route fixes 2 raised them to 5 with the 5 -> 6 bump; the C# call graph
     // raised them to 6 with the 6 -> 7 bump. The 7 -> 8 bump (P2a coverage)
     // did NOT raise them; P2b's 8 -> 9 bump (warning records) raised them to 8;
-    // P2c-i's 9 -> 10 bump (provenance on every fact family) raised them to 9.
+    // P2c-i's 9 -> 10 bump (provenance on every fact family) raised them to 9;
+    // M1/v12/v13 raised EXTRACTOR_VERSION to 13; minimal-API route extraction's
+    // 13 -> 14 bump raised them to 13.
     // Raise them again on the next bump, or the gate silently stops gating.
-    expect(EXTRACTOR_VERSION).toBeGreaterThan(9);
+    expect(EXTRACTOR_VERSION).toBeGreaterThan(13);
 
     const state = tmp("state");
     const stale = copyOf(MINI_EFCORE_REFS);
@@ -581,7 +583,7 @@ describe("G23: the extractor bump", () => {
     const currentId = seeder.open(current).id;
     seeder.closeAll();
 
-    patch(state, staleId, { extractor: 9 });
+    patch(state, staleId, { extractor: 13 });
 
     calls.extractWithDigest = 0;
     const w = ws(state);
