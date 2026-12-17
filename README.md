@@ -113,6 +113,42 @@ wiring, where an entity is mentioned, journeys from UI call to entity (the
 the graph and cites `file:line`. Setup and an example conversation are in
 [`apps/mcp/README.md`](apps/mcp/README.md).
 
+## Plugins (`SkillPack`)
+
+psq also extracts standalone domain **plugins** (`skills/*/SKILL.md`, `docs/adr/ADR-*.md`,
+and optional golden-path registries) into verified guides and intermittent zero-model FSRS-5
+lesson plans (see [`docs/adr/ADR-005-intermittent-lesson-plan.md`](docs/adr/ADR-005-intermittent-lesson-plan.md)
+and [`skills/psq-plugin-template/SKILL.md`](skills/psq-plugin-template/SKILL.md)).
+
+### Requirement filter template statement
+
+Each plugin exposes one front-door `/<domain>-help` skill backed by a deterministic index
+filter that maps plain-language goals into `readyNow` (`covered`), `expandNext` (`pending`),
+and `gapMatches` (`missing`) skills:
+
+```text
+/<domain>-help I want <target outcome, style, or aesthetic> with <key qualities or defects to fix> at <budget, platform, or runtime target>.
+```
+
+### First plugin example: `game-visual-art-psq` (`/art-help`)
+
+Our first domain plugin is `game-visual-art-psq` (game visual art across 17 domains and
+344 indexed topics), paired with its front-door artistic requirement filter `/art-help`:
+
+```text
+/art-help I want a cozy sunlit Pixar-indie coastal town with chunky silhouettes, warm bounce light, crisp foreground shadows, and readable combat telegraphs at 60 fps in Godot.
+```
+
+Load any plugin into the psq web UI via `PSQ_SKILL_PACKS` or live over HTTP:
+
+```bash
+PSQ_SKILL_PACKS="/path/to/game-visual-art-psq" pnpm dev:all
+# or register on a running server:
+curl -X POST http://127.0.0.1:8092/api/skills/packs \
+  -H 'content-type: application/json' \
+  -d '{"path":"/path/to/game-visual-art-psq"}'
+```
+
 ## The app
 
 ```bash
