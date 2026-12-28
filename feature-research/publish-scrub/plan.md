@@ -1,23 +1,23 @@
 # Publish scrub
 
 Goal: make `Jamfin92/domain-expert` public without disclosing anything about the
-five **private** repos it uses as a test corpus.
+optional local checkouts it uses as a test corpus.
 
 Terms that must not survive anywhere in the working tree **or in history**:
-the five private repo names (kebab-case and PascalCase namespace forms) and
+the local checkout names (kebab-case and PascalCase namespace forms) and
 the developer's home-directory prefix. The literal list lives outside the
 repo, in the gitignored replacement file used for the history rewrite.
 
 ## What leaks today
 
-1. `test/fixtures.ts:34-38` — absolute paths naming all five private repos.
+1. `test/fixtures.ts:34-38` — absolute paths naming all optional local checkouts.
 2. `packages/extract/test/node.test.ts` and the other corpus tests — ground-truth
    **table names** read from those repos' schemas, plus route counts and paths.
 3. `apps/server/test/api.test.ts:49` — a home-directory absolute path (this
    repo's own, but still a home directory).
 4. `feature-research/**` — the worst of it. Private API endpoints, service-layer
    file paths with line numbers, architecture descriptions
-   (react-query → service → axios; WebSocket-only client).
+   (layered client call chains; non-HTTP client).
 
 ## Design
 
@@ -39,16 +39,15 @@ corpus tests keep working on this machine and skip everywhere else.
 ### feature-research docs are redacted, not deleted
 
 The reasoning in these records is the valuable part and should survive; the
-identifying detail should not. Replace each private repo with a neutral
+identifying detail should not. Replace each local checkout with a neutral
 description that preserves the technical point:
 
-- the C# + React repo → "corpus repo A, a private C# + React corpus repo"
+- the first local EF checkout → "optional local EF checkout"
 - its endpoints/file:line → "a service module three hops from the component"
-- the WebSocket-only TS repo → "corpus repo D, a private TS corpus repo with a
-  WebSocket-only client"
+- the inline-DDL TypeScript checkout → "optional local inline-DDL checkout"
 
 The M5a lessons (the π divisor, the three fabricated-fact rounds, the 3-hop
-finding, why no corpus repo can exercise M5) all survive redaction intact — none
+finding, why no optional local checkout can exercise M5) all survive redaction intact — none
 of them depends on naming the repo.
 
 ### History rewrite

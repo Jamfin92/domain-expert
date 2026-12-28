@@ -97,7 +97,7 @@ measurements rather than argument:
 - **Gate 11 as sketched was vacuous.** At the fixture with `n=3`, reverting `:193`
   produced identical output. It only moves on a corpus root at `n=12`. It was run
   as an ad-hoc measurement and **deliberately not committed** — a gate needing the
-  private corpus goes silently dead on a machine without it.
+  optional local checkouts goes silently dead on a machine without it.
 
 The generalisable lesson, and it is not the obvious one: *defence in depth and
 gate sensitivity trade against each other.* Adding a second correct guard makes
@@ -121,11 +121,11 @@ default seed the defect does not exist. The reviewer reproduced both halves: the
 | `pnpm test` | 330 | **342**, 0 failed |
 | census, before editing `grade.ts` | — | 6/0/0/0 at the old seed, 3/0/0/0 at 1337 |
 | `grade-choice.test.ts` at baseline | — | **3 failed \| 5 passed**; cases 1, 7, 8 |
-| selftest, 6 roots, default seed | repoAClient 1 finding | **all six `ok`**, 213/107/2/136/56/89 |
+| selftest, 6 roots, default seed | optionalLocalReactClient 1 finding | **all six `ok`**, 213/107/2/136/56/89 |
 | selftest, 6 roots, `--seed 1337` | — | byte-identical to the default-seed run |
 | control (a), `grade.ts` reverted, seed 916108129 | — | the finding verbatim; `ok` when restored |
 | control (b), parity | — | **only the combined revert moves it** (see above) |
-| control (c), selection `:193` | — | moves on repoAClient at n=12; ad-hoc, not committed |
+| control (c), selection `:193` | — | moves on optionalLocalReactClient at n=12; ad-hoc, not committed |
 | determinism | — | selftest ×2 and piped quiz ×2 byte-identical |
 | `git show --stat` | — | exactly the 18 paths |
 

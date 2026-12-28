@@ -827,7 +827,7 @@ not a measurement. The reviewer re-ran it at `7cf5ecf` and it passed.
 ```
   Determining projects to restore...
   All projects are up-to-date for restore.
-  Server -> ~/Developer/northwind-fullstack/server/bin/Debug/net10.0/Server.dll
+  Server -> northwind-fullstack/server/bin/Debug/net10.0/Server.dll
 
 Build succeeded.
     0 Warning(s)

@@ -407,5 +407,5 @@ exactly **21** `it(`. Both match D1's record.
 
 Deploy / restarting `com.psq.server` (D-C-8, James's call — and this phase does
 not need it, §1.3). Phase E's comparative generator. React Testing Library.
-The `repoAClient` `not-a-member` defect. Drift-site id collisions. The
+The `optionalLocalReactClient` `not-a-member` defect. Drift-site id collisions. The
 pre-existing `EntityGraph` omissions of `shapes`/`routes`.

@@ -36,7 +36,7 @@ Measured live, CLI at its default seed:
 
 ```
 selftest failed — 1 finding(s) across 89 questions
-  not-a-member/ds.member.src/types/application.ts.ApplicationStatus:
+  not-a-member/ds.member.<shape-file>.<ShapeName>:
   reference answer is graded wrong (chose "X", answer is X)
 ```
 
@@ -50,7 +50,7 @@ over all six corpus roots at the default seed (603 questions, 379 choice-mode):
 | choices that are purely numeric | **0** |
 
 Of those six: one is the answer above; **five are distractors** — `X` in
-repoAClient, and `t`/`t`/`x`/`y` across three questions in **repoD, a root
+optionalLocalReactClient, and `t`/`t`/`x`/`y` across three questions in **repoD, a root
 selftest calls `ok`**. A learner can never select any of them. They pass because
 a mutation to them grades "wrong" for the wrong reason: the input is
 unparseable, not badly chosen. **The gate is blind to five of the six.**
@@ -78,8 +78,8 @@ the CLI sample at a repo-derived hash while the server samples at 1337 — **the
 divergence is doubled**, at construction and again at selection.
 
 ```
-psq selftest --repo <repoAClient>              -> failed, 1 finding, 89 questions
-psq selftest --repo <repoAClient> --seed 1337  -> ok,             89 questions
+psq selftest --repo <optionalLocalReactClient>              -> failed, 1 finding, 89 questions
+psq selftest --repo <optionalLocalReactClient> --seed 1337  -> ok,             89 questions
 ```
 
 **Defect 2 is what let defect 1 hide.** At 1337 the offending member is a
@@ -92,10 +92,10 @@ red in the other shell.
 
 - `PSQ_NO_CORPUS=1 pnpm test` → **272 passed | 58 skipped (330)**, 23 files passed / 3 skipped.
 - selftest at the CLI default seed: repoA 213 ok · repoB 107 ok · repoC 2 ok ·
-  repoD 136 ok · repoE 56 ok · **repoAClient 89, 1 finding**.
+  repoD 136 ok · repoE 56 ok · **optionalLocalReactClient 89, 1 finding**.
 - Counts are **identical at `--seed 1337`** on all six roots (measured, twice, by
   two agents independently).
-- `hashSeed(<repoAClient path>) = 916108129` — the CLI's current default there.
+- `hashSeed(<optionalLocalReactClient path>) = 916108129` — the CLI's current default there.
 - Service `com.psq.server` running, pid 16538, started `Fri Sep 4 15:05:56`.
 - `master == origin/master` at `9770685`, tree clean. (Phase E's record says
   "not pushed"; that is stale.)
@@ -287,14 +287,14 @@ passes by finding nothing can pass because it broke.
    cases, 0 failed. **A drop in the skipped count means the corpus config
    vanished, not that something improved.**
 6. **`pnpm test`** — 330 + new, 0 failed.
-7. **selftest, six roots, default seed** — all six `ok`; repoAClient's finding
+7. **selftest, six roots, default seed** — all six `ok`; optionalLocalReactClient's finding
    gone; counts still 213 / 107 / 2 / 136 / 56 / 89. The justification for
    pinning counts is that they were **measured identical at both seeds**, not
    that bank size cannot move with the seed — it can: `choicesCollide()` runs on
    the sampled list and can legitimately drop a client question on a reseed.
 8. **selftest, six roots, `--seed 1337`** — identical output to gate 7.
 9. **Control (a), D-F-1 — at the OLD default seed.** Revert only the `grade.ts`
-   reorder and run `selftest --repo <repoAClient> --seed 916108129`
+   reorder and run `selftest --repo <optionalLocalReactClient> --seed 916108129`
    (`= hashSeed(<that exact path string>)`; recompute it rather than trusting the
    literal, since `g.repo` is the path as passed, unresolved). Expect the finding
    verbatim; restore and expect `ok` at the same seed. **Running this control at

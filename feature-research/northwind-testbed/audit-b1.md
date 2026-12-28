@@ -1,13 +1,13 @@
 # Audit — Phase B1: Northwind testbed repo fork + EF Core server
 
 Implementer audit for `plan-b1.md` (revision 2). Executed 2026-08-27.
-Repo: `~/Developer/northwind-fullstack`, branch `b1-northwind-server`,
+Repo: `northwind-fullstack`, branch `b1-northwind-server`,
 commits `6784fd1` (B1 implementation) and `bc53197` (review follow-ups) on top
 of `95855ff` (`main`). No remote exists; nothing pushed.
 
 ## Files changed
 
-All in `~/Developer/northwind-fullstack`:
+All in `northwind-fullstack`:
 
 New:
 - `server/Models/Customer.cs`
@@ -96,7 +96,7 @@ empty immediately after, so `client/package-lock.json` is byte-identical.
 ### Gate 1 — `dotnet build server` (repo root)
 
 ```
-  Server -> ~/Developer/northwind-fullstack/server/bin/Debug/net10.0/Server.dll
+  Server -> northwind-fullstack/server/bin/Debug/net10.0/Server.dll
 
 Build succeeded.
     0 Warning(s)
@@ -304,10 +304,10 @@ pw:webserver WebServer available
 ## Pre-publication history rewrite (2026-08-28)
 
 ### Files changed
-- `~/Developer/northwind-fullstack/README.md` — the only working-tree file modified. Everything else was commit-metadata rewriting (messages + identities); every tree is byte-identical to before, proven below.
+- `northwind-fullstack/README.md` — the only working-tree file modified. Everything else was commit-metadata rewriting (messages + identities); every tree is byte-identical to before, proven below.
 
 ### Safety backup
-- Bundle: `/private/tmp/claude-501/-Users-james-Developer/7ee2e817-d4a8-4b85-8618-13f4e5675051/scratchpad/northwind-pre-rewrite.bundle` (`--all`, taken with a clean `git status --porcelain`).
+- Bundle: `/tmp/agent-scratch/7ee2e817-d4a8-4b85-8618-13f4e5675051/scratchpad/northwind-pre-rewrite.bundle` (`--all`, taken with a clean `git status --porcelain`).
 - Pre-rewrite heads: `main` = `95855ff74243345c131ee0ee257ffc4b6e654b7c`, `b1-northwind-server` = `bc531979ff5f3cc6a6afd16dd244114f79d683da`.
 
 ### Step 1 — README fix (commit `704df6c` pre-rewrite, on b1-northwind-server)

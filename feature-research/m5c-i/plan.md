@@ -322,6 +322,6 @@ e2e spec (`e2e/tsconfig.json`) are both covered.
 ## Out of scope
 
 M5c-ii's comparative generator (Phase E, which should use `shapeLabel` from
-`@psq/quiz` for any shape it names); the `repoAClient` `not-a-member`
+`@psq/quiz` for any shape it names); the `optionalLocalReactClient` `not-a-member`
 wrong-reference-answer defect; drift-site id collisions; per-function
 complexity (roadmap Phase 2/3); adding React Testing Library; deploy.

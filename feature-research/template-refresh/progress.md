@@ -9,7 +9,7 @@ output is in `feature-research/template-refresh/audit.md`; the approved plan is
 
 ## What shipped
 
-Working repo: `~/Developer/vite-react-webapi-template` (npm, not pnpm).
+Working repo: `vite-react-webapi-template` (npm, not pnpm).
 
 | branch | head | contents |
 |---|---|---|

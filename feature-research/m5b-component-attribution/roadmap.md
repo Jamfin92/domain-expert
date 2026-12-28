@@ -107,8 +107,8 @@ built from the target repo's own tsconfig." That is false. Measured against
 `repoA/client`:
 
 ```
-countyService -> Alias, getAliasedSymbol() -> NODECL   (module unresolved)
-getCounties   -> getSymbolAtLocation() === undefined   (receiver is error type)
+serviceObject -> Alias, getAliasedSymbol() -> NODECL   (module unresolved)
+serviceMethod -> getSymbolAtLocation() === undefined   (receiver is error type)
 ```
 
 Under `tsconfig.app.json` both resolve perfectly. **This is the default Vite
@@ -132,7 +132,7 @@ A `northwind-fullstack/` holding both halves dispatches to the .NET pipeline and
 never extracts a single client call.
 
 **This phase: extract the two halves as explicit roots** (`client/`, `server/`),
-which is exactly how corpus repoA is already configured. No production change.
+which is exactly how optional local EF checkout is already configured. No production change.
 
 **Not doing yet:** a merged full-stack provider. That is the right long-term
 answer and it is what `table<->route<->component` ultimately needs, but it is a
@@ -232,11 +232,11 @@ corrections applied:
 
 ### Corrected facts
 
-My draft asserted `demo-seed.ts`'s 11 calls attribute to nothing, and wrote it
-into a corpus assertion. False: `demo-launcher-page.tsx:26` calls
-`seedRenewalStage` inside a JSX component, so the answer is `["DemoLauncherPage"]`.
-The genuinely unattributed site is the module-scope axios interceptor in
-`src/lib/axios.ts`. A reddening test built on a false expectation invites the
+My draft asserted a seed helper's calls attribute to nothing, and wrote it
+into a corpus assertion. False: a launcher page calls that helper inside a
+JSX component, so the answer is that launcher page. The genuinely
+unattributed site is a module-scope HTTP interceptor. A reddening test built
+on a false expectation invites the
 implementer to weaken the graph until the "expected" skip appears — M5a's exact
 failure mode.
 
@@ -264,9 +264,9 @@ were caught by falsification against real repos.
    instead of a skip?**
 
 **Private names never enter committed files.** `test/fixtures.ts` documents the
-rule on `CorpusRepo.expect`: *"Data, not code: no name from a private repo may
+rule on `CorpusRepo.expect`: *"Data, not code: no name from a local checkout may
 appear in a committed test."* My draft violated it. Real names live only in the
-gitignored `corpus.local.json`; add `repoAClient` to the `CorpusKey` union and a
+gitignored `corpus.local.json`; add `optionalLocalReactClient` to the `CorpusKey` union and a
 `componentChains?` field to `CorpusNodeExpect`. The committed Northwind testbed
 has public names and needs none of this — which is the strongest argument for it.
 

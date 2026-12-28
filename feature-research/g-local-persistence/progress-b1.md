@@ -42,7 +42,7 @@ is superseded **for G-b only**; D-Gb-1 … D-Gb-8 still stand as the design.
 `PSQ_NO_CORPUS=1 pnpm test` **329 passed | 58 skipped (387)**. `pnpm typecheck`
 exit 0 across all four projects. Baseline was 365.
 
-**Skipped held at 58** at every step. A drop there means the private corpus
+**Skipped held at 58** at every step. A drop there means the optional local checkouts
 config vanished, not that something improved.
 
 ## The finding this phase turns on

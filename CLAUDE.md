@@ -66,8 +66,8 @@ nullable fact carries a nullable source that is null exactly when the fact is:
 Never present a derived value as if someone had written it. A delete-behavior
 question may only be asked about `fluent` or `declared`.
 
-Every relation in a raw-DDL repo is `inferred`, because no Node repo psq reads
-declares a foreign key. Inference refuses more than it accepts: a primary-key
+Every relation in a raw-DDL repo is `inferred` when the schema declares no
+foreign key. Inference refuses more than it accepts: a primary-key
 name shared by many tables is a house style rather than a reference, and two
 tables keyed on the same column need a resolvable owner or psq emits a warning
 and no edge.

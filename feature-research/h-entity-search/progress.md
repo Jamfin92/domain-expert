@@ -146,7 +146,7 @@ burden.**
 ## The motivating question, answered
 
 "Find all related operations on an object with **Email** in the name" was the
-request that opened this phase. Measured against all five corpus repos:
+request that opened this phase. Measured against all five optional local checkouts:
 
 - **No entity, table, shape or component in the corpus is named `*Email*`.**
   Zero, case-insensitive. "Email" exists only as a leaf property or shape
@@ -244,7 +244,7 @@ should not be re-derived.
   (zod strips unknown keys, `schema/src/index.ts:294` is a bare `z.object`);
   a **required** one breaks every stored envelope at `readEnvelope`.
 - **The .NET route blind spot, unfixed:** psq extracts **0 routes** from both
-  .NET repos and emits **no warning**, while `paper-profile` has 10
+  .NET repos and emits **no warning**, while `local-csharp-app` has 10
   `*Controller.cs` files. The silence reads as "no routes here" rather than "I
   do not look for these".
 - Unchanged and still true: **never run `pnpm test:e2e` casually** — it runs

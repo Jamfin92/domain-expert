@@ -116,7 +116,7 @@ Baseline `e7adccd`: `pnpm test` 342 (`284 | 58`), typecheck clean.
 | A9 `git show --stat` | 8 / 6 / 4 paths across the three commits, each matching its scope |
 
 **Skipped held at 58** at every step, across all three amendments. A drop there
-means the private corpus config vanished, not that something improved.
+means the optional local-checkout config vanished, not that something improved.
 
 Mutation measurements, each mutant killing exactly its own gate across the whole
 suite, reproduced independently by the reviewer:
@@ -182,7 +182,7 @@ constant from real digestOf    -> 13 of 23 in digest.test.ts
   `apps/server/test`, which **is** covered.
 - Unchanged from Phase F and still true: never run `pnpm test:e2e` casually — it
   runs `build:web`, which empties the `apps/web/dist` the live server serves from
-  disk. Unit tests go where the plan's file list says. The private corpus config
+  disk. Unit tests go where the plan's file list says. The optional local-checkout config
   is the only copy of the ground truth.
 
 ## Starting G-b

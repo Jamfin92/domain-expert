@@ -28,7 +28,7 @@ describe.skipIf(!present)("question generation [corpus]", () => {
   });
 
   it("never asks about a delete rule the repo did not write", () => {
-    // This corpus repo declares no OnDelete anywhere, so a delete-behavior
+    // This optional local checkout declares no OnDelete anywhere, so a delete-behavior
     // question here would be testing an EF default, not the codebase.
     expect(questions.some((q) => q.generator === "delete-behavior")).toBe(false);
   });

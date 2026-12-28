@@ -1,6 +1,6 @@
 # Phase A — template refresh audit
 
-Repo: `~/Developer/vite-react-webapi-template` (not domain-expert).
+Repo: `vite-react-webapi-template` (not domain-expert).
 Node: v24.19.0 / npm 11.17.0 (fnm path exported per plan). .NET SDK 10.0.400.
 
 ## Files changed
@@ -137,7 +137,7 @@ Same result with `npm audit --omit=dev`. Traced the actual path with
 `npm ls nanoid --omit=dev`:
 
 ```
-client@0.0.0 ~/Developer/vite-react-webapi-template/client
+client@0.0.0 vite-react-webapi-template/client
 └─┬ @tailwindcss/vite@4.3.3
   └─┬ vite@8.2.2
     └─┬ postcss@8.5.26

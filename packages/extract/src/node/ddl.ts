@@ -89,7 +89,7 @@ interface Candidate {
 /**
  * Every DDL literal in the repo, wherever it is written.
  *
- * Deliberately not "every literal passed to `exec()`": one corpus repo writes
+ * Deliberately not "every literal passed to `exec()`": one project writes
  * the DDL inline in the call, another binds it to `export const SCHEMA` and execs it
  * ninety lines later, and a third repo will do a third thing. What makes a
  * string the schema is that it says CREATE TABLE.
@@ -303,11 +303,11 @@ function deleteBehaviorOf(onDelete: string): "Cascade" | "SetNull" | "Restrict" 
 /**
  * Relations, in descending order of evidence.
  *
- * 1. A declared FOREIGN KEY. No Node corpus repo has one, but a
+ * 1. A declared FOREIGN KEY. A raw-DDL Node schema may omit them, but a
  *    schema that declares them deserves to be believed.
  * 2. `task_id` / `taskId` naming, where a table of that concept exists.
  * 3. A column whose name is another table's sole identifying column, which is
- *    how one corpus repo joins everything on its natural key.
+ *    how a schema keyed on a natural key such as `symbol` joins up.
  *
  * Everything from 2 and 3 is marked `inferred`, drawn dashed, and barred from
  * delete-behavior questions, because nobody wrote it down.
@@ -395,7 +395,7 @@ function buildRelations(tables: readonly TableRead[], warnings: Warnings): Relat
 
   const ownerOf = new Map<string, TableRead>();
   for (const [column, candidates] of claimants) {
-    // Every corpus repo D table identifies itself with `id`. That makes `id` a house
+    // When every table identifies itself with `id`, that makes `id` a house
     // style, not a key one table lends to another, and a surrogate key is never
     // a reference to somebody else's. Two tables sharing a key is an extension;
     // six is a convention.

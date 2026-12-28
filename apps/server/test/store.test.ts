@@ -114,7 +114,6 @@ describe("B18: the default state directory resolver", () => {
   // before the fix: dropping "nor HOME" from `defaultStateDir`'s message
   // reddened B25 and left this test GREEN. `\bHOME\b` does not match inside
   // XDG_DATA_HOME, so the title's "naming both variables" is now true.
-  // James: revert this hunk if you would rather it rode with a G-b1 fix.
   it("throws actionably when neither is set, naming both variables", () => {
     expect(() => defaultStateDir({})).toThrow(/XDG_DATA_HOME/);
     expect(() => defaultStateDir({})).toThrow(/\bHOME\b/);

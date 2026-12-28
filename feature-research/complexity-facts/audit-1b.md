@@ -243,7 +243,7 @@ actual count : 11
 old toEqual would pass?  false
 missing from actual (would redden the floor): []
 extra in actual (invisible to the floor): 2 routes, a GET and a PUT on one
-                path that the pin does not list (corpus repo: paths withheld)
+                path that the pin does not list (optional local checkout: paths withheld)
 ```
 
 So the old assertion was red on arrival — the repo had grown two routes since
@@ -362,7 +362,7 @@ Which kind of result this is, as the gate demands: the corpus suite was **red
 before this phase** and is green after, and the single change responsible is
 Step 13's repoD route assertion — the one the plan sent me to fix. Measured
 above: the pin said 9 routes, the live repo has 11. Nothing else moved. No
-corpus repo can change provider (the plan verified `.cs`/`.ts` counts per repo;
+optional local checkout can change provider (the plan verified `.cs`/`.ts` counts per repo;
 none holds both), so no corpus test could have been re-routed through the new
 merge path, and none was: the 58 previously-skipped tests all pass unchanged.
 
@@ -404,7 +404,7 @@ selftest failed — 2 finding(s) across 16 questions
 **Northwind — 2 findings across 113 questions.**
 
 ```
-$ pnpm selftest --repo ~/Developer/northwind-fullstack
+$ pnpm selftest --repo northwind-fullstack
 selftest failed — 2 finding(s) across 113 questions
   field-collection/ds.collection.client/src/lib/api-types.ts.OrderDto: prompt has 2 different reference answers across the set (details | Details): "Which field of OrderDto holds many values rather than one?"
   field-collection/ds.collection.server/Dtos/NorthwindDtos.cs.OrderDto: prompt has 2 different reference answers across the set (details | Details): "Which field of OrderDto holds many values rather than one?"
@@ -445,14 +445,14 @@ asserts the findings **exactly**:
 A third finding, a different generator, or a different failure mode reddens this
 rather than hiding behind a "known issues" allowance. The upside is real: this
 is the **first hermetic reproduction** of 1b-ii — until now it existed only on
-gitignored corpus repos and on Northwind — so Phase 1b-ii starts with a
+gitignored optional local checkouts and on Northwind — so Phase 1b-ii starts with a
 committed failing case and a one-line way to see it go green. Recorded in the
 roadmap with today's numbers.
 
 This is the only place where the plan's stated expectation did not hold against
 the real code. No design was improvised around it.
 
-## Gate 5 — measured end-to-end on `~/Developer/northwind-fullstack`
+## Gate 5 — measured end-to-end on `northwind-fullstack`
 
 Run through the real `extract()`:
 
@@ -507,7 +507,7 @@ means they do not.
 Through the CLI, showing Step 7's new line:
 
 ```
-$ pnpm psq graph --repo ~/Developer/northwind-fullstack
+$ pnpm psq graph --repo northwind-fullstack
 NorthwindDbContext  8 entities, 8 relations
 fullstack  43 shapes, 0 routes, 5 client calls, 77 components
 3 warning(s):

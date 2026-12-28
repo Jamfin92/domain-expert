@@ -12,7 +12,7 @@
 3. `ctx.defaultRepo` removed (`index.ts`, `tools.ts`, tests). A single open repo
    may still omit `repo` (`resolveRepo` unchanged; asserted in the open_repo test).
 4. **Join key**: the Flow join uses file+type+method (`methodKey`), stricter than
-   type+method. Both gave the same result on the reviewed .NET corpus repo
+   type+method. Both gave the same result on the reviewed .NET optional local checkout
    (measured in the earlier review; corpus tests skip here, so not re-measured).
 5. New tests in `apps/mcp/test/tools.test.ts`: entity-bearing route listed
    despite 20 preceding entity-less routes; ordering by count then method/path;

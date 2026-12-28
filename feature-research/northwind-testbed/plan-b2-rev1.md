@@ -2,7 +2,7 @@
 
 Fork point: branch `b1-northwind-server` @ **`a34564c`** (NOT `bc53197` — that SHA
 is pre-rewrite and no longer exists). New branch: `b2-northwind-client`.
-Repo: `~/Developer/northwind-fullstack`.
+Repo: `northwind-fullstack`.
 
 ## Objective
 

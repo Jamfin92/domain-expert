@@ -186,7 +186,7 @@ count on the line above. So one of the two figures in that block was already
 wrong before this phase ran.
 
 I cannot distinguish "the live repo changed since 2026-09-14" from "plan review
-measured differently" — the corpus repos are gitignored working copies, not
+measured differently" — the optional local checkouts are gitignored working copies, not
 pinned. Both counts are reproducible on this tree at the commands above.
 Nothing in the plan's *reasoning* turns on the difference: D-Hb-10 was demoted
 on a +2/zero-controllers argument this measurement does not touch.
@@ -314,7 +314,7 @@ as a finding about D-Hb-5; there was none.
 | **Final, after review round 2** | **446 passed (446)**, 34 files | **388 passed / 58 skipped (446)**, 31+3 files |
 
 **Skipped held at 58 at every single run**, including 31 mutant runs before
-review, 40 after round 1 and 41 after round 2. The private corpus config never
+review, 40 after round 1 and 41 after round 2. The optional local-checkout config never
 went missing.
 
 `pnpm typecheck` exits 0 across all four projects, final.

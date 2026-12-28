@@ -230,7 +230,7 @@ enumerated from `git status --porcelain` (`git diff HEAD` cannot see them) →
 ## Open risks and notes for the reviewer
 
 - **This checkout is production (D-B-6).** The service runs
-  `apps/server/src/*.ts` through `tsx` from `/Users/james/Developer/domain-expert`
+  `apps/server/src/*.ts` through `tsx` from `/home/you/src/domain-expert`
   with `KeepAlive`. An edit under `apps/server/src` goes live on the next
   restart, and `pnpm test:e2e` rebuilds `apps/web/dist` underneath the running
   server. That is intentional and recorded, but it means a future implementer

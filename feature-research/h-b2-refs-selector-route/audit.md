@@ -211,7 +211,7 @@ Corrected here against the plan's own table.
 `packages/graph/test/refs.test.ts` is new — the round-1 correction to this row,
 which had both counts at 34; a new test file makes equal before/after file
 counts impossible. **Skipped held at exactly 58**, so
-the gitignored private corpus is intact. **Every pre-existing test is unmoved**
+the gitignored optional local checkouts is intact. **Every pre-existing test is unmoved**
 — no existing test was edited, renamed or renumbered, and the per-file counts
 moved only where tests were added (`api.test.ts` 33 → 40,
 `entity-refs.test.ts` 20 → 21, `refs.test.ts` new at 6).

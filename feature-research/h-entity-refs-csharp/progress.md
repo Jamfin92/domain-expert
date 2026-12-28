@@ -146,7 +146,7 @@ Rules earned, added to H-a's four:
 - **D-Hb-12** — `.default([])` plus the version bump. Both halves gated (G22,
   G23) and each redundant-looking half has the other's mutant as its control.
 - **D-Hb-13/14** — name-keyed, imprecision gated by G19 and **measured at 0 on
-  both corpus repos**; the delivered clause is "the lines that mention it".
+  both optional local checkouts**; the delivered clause is "the lines that mention it".
 
 ## Measured, and worth carrying (full numbers in `audit.md`)
 

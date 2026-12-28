@@ -5,7 +5,7 @@ approval decisions taken as written: the **full** change A (depth tracking +
 terminator-not-found fallback + the manufactured Gap-2 fixture case), and §6
 option **(a)** — the hermetic `fluent.test.ts` gate with its own mutant M9.
 
-Corpus repos are named only by the config's neutral keys. No repo name, path or
+Optional local checkouts are named only by the config's neutral keys. No repo name, path or
 source line appears here. **This repo is PUBLIC.**
 
 Throughout: **MEASURED** means a command was run and its output read.
@@ -168,7 +168,7 @@ cross-file source read and the `file`-component gate both pass) and by eye.
 The 26-54 comment block was not touched.
 
 - `Receiver.Read` at line 71: `_ = Student.Empty;`, alone on its line. `prev` is
-  `=`, `next` is `.` — the rule's only positive control outside the private corpus.
+  `=`, `next` is `.` — the rule's only positive control outside the optional local checkouts.
 - `Terse.Roster` at line 87: `=> Pick(() => { int n = 0; _ = n; }, typeof(Course));`
   — `typeof(Course)` deliberately, not `Course.Something`, which would itself be
   a bare receiver and would be eaten by change B.
@@ -182,7 +182,7 @@ Every number below was produced by running something. Method is named each time.
 ### Corpus, three points
 
 A throwaway script in the session scratchpad (never in the repo) called
-`extractDotnet` directly on each configured corpus repo and on the hermetic
+`extractDotnet` directly on each configured optional local checkout and on the hermetic
 fixture, at each of the three tree states, dumping every ref as a
 `entity|file|line|type|method|via` row to JSON. The diffs below are **multiset
 diffs over those rows**, not subtractions of totals.
@@ -231,7 +231,7 @@ nothing. repoC yields an empty .NET graph entirely; it is inert here, not a cont
 | `PSQ_NO_CORPUS=1 pnpm test` | 406 passed / 58 skipped, 3 skipped files | **419 passed / 58 skipped, 2 skipped files** |
 | `pnpm typecheck` | — | exit **0** |
 
-Skipped is **exactly 58** — the private corpus config is intact and nothing was
+Skipped is **exactly 58** — the optional local-checkout config is intact and nothing was
 "fixed". Skipped *files* went 3 → 2 because `fluent.test.ts` now carries a
 hermetic describe and no longer skips whole; the skipped **test** count is
 unchanged, which is the number the plan pins.
@@ -430,7 +430,7 @@ success-path resume (**M11**, added in round 3).
 
 **Inferred, not measured, and flagged as such:**
 
-- That the Gap-2 shape "will be met eventually" by real repos. No corpus repo
+- That the Gap-2 shape "will be met eventually" by real repos. No optional local checkout
   contains it today (measured); the fixture case is **manufactured**, exactly as
   §2 insists it be recorded.
 - That the unexplained 401 in the pre-existing flake is unrelated to this phase.
@@ -763,7 +763,7 @@ After change A the lambda, local function and all, stays inside `M`'s body.
 So on this shape depth tracking is **not defensive, it is corrective**. That is
 a genuine exception to the "defensive only" finding recorded in round 1 and in
 `structure.ts`'s doc comment, and it is now stated next to it. It is consistent
-with the corpus diff being `+6/−0`: no corpus repo contains the shape, which is
+with the corpus diff being `+6/−0`: no optional local checkout contains the shape, which is
 why the corpus could not show it.
 
 Gated by the second new test, which pins `methods ["M"]` and that `M`'s body

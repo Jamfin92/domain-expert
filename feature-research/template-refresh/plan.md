@@ -5,7 +5,7 @@ Prerequisite (now satisfied): .NET 10 SDK. Verified `10.0.400`; `dotnet build se
 succeeds, 0 warnings / 0 errors, on `net10.0`.
 
 **Working repo is NOT domain-expert.** All work happens in the fresh clone at
-`~/Developer/vite-react-webapi-template` (branch `main`, at `22f1066`).
+`vite-react-webapi-template` (branch `main`, at `22f1066`).
 domain-expert is touched only for the audit/progress files.
 
 Node: `export PATH="$HOME/.local/share/fnm/node-versions/v24.19.0/installation/bin:$PATH"`
@@ -111,7 +111,7 @@ install unblocked, so it is the headline result.
 
 ## Files touched
 
-In `~/Developer/vite-react-webapi-template`:
+In `vite-react-webapi-template`:
 - `client/tsconfig.e2e.json` — **new**
 - `client/tsconfig.json` — add the third project reference
 - `client/package.json` — shadcn to devDeps, version bumps
@@ -124,7 +124,7 @@ In `~/Developer/vite-react-webapi-template`:
 - `client/tsconfig.app.json`, `client/tsconfig.node.json` — **only** under step 3,
   if TS 7 requires `composite`
 
-In `~/Developer/domain-expert`:
+In `the psq checkout`:
 - `feature-research/template-refresh/audit.md` — **new**
 
 Nothing else. In particular: no `client/src/**` changes, no `server/**` changes, no

@@ -41,7 +41,7 @@ B1 touches **no file under `client/`**, and no shared root file except
 
 ## Context the implementer needs
 
-- Fork point: `~/Developer/vite-react-webapi-template`, branch
+- Fork point: `vite-react-webapi-template`, branch
   `template-refresh` @ `95855ff`. Node 24.19.0, npm 11.17.0, .NET SDK 10.0.400.
 - `export PATH="$HOME/.local/share/fnm/node-versions/v24.19.0/installation/bin:$PATH"`
   is required before any npm command.
@@ -63,9 +63,9 @@ B1 touches **no file under `client/`**, and no shared root file except
 
 ```
 git clone --no-hardlinks --branch template-refresh \
-  ~/Developer/vite-react-webapi-template \
-  ~/Developer/northwind-fullstack
-cd ~/Developer/northwind-fullstack
+  vite-react-webapi-template \
+  northwind-fullstack
+cd northwind-fullstack
 git remote remove origin     # also drops origin/*; nothing left to push to
 git branch -M main           # rename checked-out template-refresh -> main
 git checkout -b b1-northwind-server
@@ -268,6 +268,6 @@ endpoints.
 3. **`npm run shots` is barred** — it rewrites `client/public/screenshots/`.
    If run by accident: `git checkout -- client/public/screenshots`.
 4. Write the audit to
-   `~/Developer/domain-expert/feature-research/northwind-testbed/audit-b1.md`,
+   `the psq checkout/feature-research/northwind-testbed/audit-b1.md`,
    with real command output, the resolved EF Core versions, and any deviation
    from this plan called out explicitly rather than quietly absorbed.

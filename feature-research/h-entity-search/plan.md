@@ -36,7 +36,7 @@ re-derive them.
    | repoB | 1 | **5** |
    | repoC/D/E | 0 | 0 |
 
-   Rev 2 said 24 and 12. **24 was repoA + repoAClient** — a separate corpus
+   Rev 2 said 24 and 12. **24 was repoA + optionalLocalReactClient** — a separate corpus
    entry producing a separate graph; 12 was not reproducible. In repoA it is a
    **4-vs-4 tie**, not "most of the email text".
    **Consequence, unchanged: search restricted to entity names answers the
@@ -266,7 +266,7 @@ same wrong belief in the fixture as in the code. Note fact 12: do not walk
 - `pnpm typecheck` exit 0 across all four projects.
 - `pnpm test` baseline **406 passed (406)**, 32 files.
   `PSQ_NO_CORPUS=1 pnpm test` baseline **348 | 58 skipped (406)**.
-  **Skipped must stay 58** — below 58 means the private corpus config vanished.
+  **Skipped must stay 58** — below 58 means the optional local-checkout config vanished.
 - **Do not run `pnpm test:e2e`** — it runs `build:web` and empties the
   `apps/web/dist` the live server serves from disk.
 - `node`/`pnpm` are not on the default PATH; use `zsh -lc`.
@@ -308,4 +308,4 @@ same wrong belief in the fixture as in the code. Note fact 12: do not walk
   Precision good; **coverage capped by the ~4% `mirrors` bridge**, to be
   reported as a measured number.
 - **H-d** (optional) — the .NET route blind spot: 0 routes from both .NET
-  repos, no warning, while `paper-profile` has 10 `*Controller.cs` files.
+  repos, no warning, while `local-csharp-app` has 10 `*Controller.cs` files.

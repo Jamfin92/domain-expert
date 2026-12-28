@@ -6,7 +6,7 @@
 **This file and `audit.md`/`plan.md` are UNTRACKED.** A `git clean` deletes the
 phase record. Commit them with the work or copy them out first.
 
-Corpus repos are named by the config's neutral keys only. **This repo is PUBLIC** —
+Optional local checkouts are named by the config's neutral keys only. **This repo is PUBLIC** —
 never commit corpus source, corpus file paths, or absolute home paths.
 
 ---
@@ -59,7 +59,7 @@ and warnings unmoved at all three points in both repos.
 Suite **464 → 479**. `PSQ_NO_CORPUS=1` **406/58 → 421 passed / 58 skipped**.
 Typecheck clean. `test:e2e` never run (it empties the served `apps/web/dist`).
 
-**A skipped count below 58 means the private corpus config vanished — stop, do not
+**A skipped count below 58 means the optional local-checkout config vanished — stop, do not
 "fix" it.**
 
 ## Decisions taken
@@ -85,7 +85,7 @@ Typecheck clean. `test:e2e` never run (it empties the served `apps/web/dist`).
    identical output on repoA/repoB/fixture. But on a **local function inside a
    statement lambda**, the pre-H-e reader emitted the local function as a class
    method *with a body*, attributing refs to a member the type does not have. On
-   that shape A is a correctness fix, not a hardening. No corpus repo has it.
+   that shape A is a correctness fix, not a hardening. No optional local checkout has it.
 3. **The rule is syntactic and has stated limits**, recorded in `entity-refs.ts`:
    a genuine static-member access on an entity type (`Student.Create(...)`) would
    be dropped (measured occurrences: 0), and `?.` / `!.` receivers escape it

@@ -227,7 +227,7 @@ either). Ports were cleared with two single-port `lsof` calls.
 ```
   Determining projects to restore...
   All projects are up-to-date for restore.
-  Server -> ~/Developer/northwind-fullstack/server/bin/Debug/net10.0/Server.dll
+  Server -> northwind-fullstack/server/bin/Debug/net10.0/Server.dll
 
 Build succeeded.
     0 Warning(s)

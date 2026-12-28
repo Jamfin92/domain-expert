@@ -157,7 +157,7 @@ duplication). Decide it in the D2 plan, not mid-build.
   Every sweep here was redone with an explicit `git diff --cached --name-only`
   list and a control that must hit first. If the sweep is ever scripted, the
   control is the script's first assertion.
-- Carried forward, unchanged by this phase: `repoAClient` exits 1 on selftest
+- Carried forward, unchanged by this phase: `optionalLocalReactClient` exits 1 on selftest
   (one `not-a-member` with a wrong reference answer); drift-site id collisions;
   no Dockerfile, no CI; the corpus config is the only copy of the ground truth;
   `packages/*/test/**` is outside every tsconfig, and so are

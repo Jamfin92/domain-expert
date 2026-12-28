@@ -250,7 +250,7 @@ describe("D-Hb-10: expression-bodied method bodies are captured", () => {
     // So on THIS shape depth tracking is not defensive, it is CORRECTIVE.
     // That is a real exception to the "defensive only" finding recorded
     // elsewhere, and it is consistent with the corpus diff being +6/-0: no
-    // corpus repo contains the shape.
+    // optional local checkout contains the shape.
     const p = parseCSharp(
       "class C { public object M() => A(() => { Local(); void Local() { Course c = null!; } }, Tail); }",
       "T.cs",

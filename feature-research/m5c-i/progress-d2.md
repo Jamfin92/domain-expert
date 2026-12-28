@@ -179,7 +179,7 @@ same as the clause that is true.*
   runs it. Same trap as D1's `api.test.ts`. Related: `client-calls.ts` imports
   its types from `@/lib/api` **type-only** on purpose — root `vitest.config.ts`
   has no `@` alias, so a value import there would fail at run time.
-- Carried forward, unchanged: `repoAClient` exits 1 on selftest; drift-site id
+- Carried forward, unchanged: `optionalLocalReactClient` exits 1 on selftest; drift-site id
   collisions; no Dockerfile, no CI; the corpus config is the only copy of the
   ground truth.
 - **Next: Phase E (M5c-ii)**, the comparative generator — which should use

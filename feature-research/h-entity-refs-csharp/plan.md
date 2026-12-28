@@ -348,7 +348,7 @@ Numbers produced by running, never asserted from this plan:
    method in 109 files).
 5. Fixture counts for `mini-efcore-refs` — entities, shapes, warnings — pinned.
 6. Suite counts at every step. Baseline **421 passed / 363+58 skipped**.
-   **A skipped count below 58 means the private corpus config vanished** —
+   **A skipped count below 58 means the optional local-checkout config vanished** —
    stop; do not "fix" the number.
 
 ## Risks
@@ -375,7 +375,7 @@ Numbers produced by running, never asserted from this plan:
 2. G24 (now G22) was a **negative gate with no positive control**, pinned to
    neither fixture nor version — H-a round 1's defect, repeated.
 3. **D-Hb-10's because-clause was false.** "The canonical terse controller
-   action" is worth +2 refs and zero controllers on the only corpus repo with
+   action" is worth +2 refs and zero controllers on the only optional local checkout with
    controllers. The phase was about to touch a shared parser for 0.85%.
 4. The prescribed parser fix would have **shipped a truncation bug** — copying
    `structure.ts:337`'s undepth-tracked scan to `;` while citing the

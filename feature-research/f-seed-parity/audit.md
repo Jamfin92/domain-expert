@@ -88,10 +88,9 @@ subprocesses (the CLI runs `main()` at import and exports nothing) and compares
 **1. Baseline re-probe** — PASS, reproduced exactly.
 - `PSQ_NO_CORPUS=1 pnpm test` → 272 passed | 58 skipped (330); 23 files passed | 3 skipped.
 - selftest at CLI default seed: repoA 213 ok · repoB 107 ok · repoC 2 ok · repoD 136 ok ·
-  repoE 56 ok · repoAClient **failed, 1 finding across 89**:
-  `not-a-member/ds.member.src/types/application.ts.ApplicationStatus: reference answer is graded wrong (chose "X", answer is X)`
-- `hashSeed("/Users/james/Developer/paper-profile/client")` recomputed = **916108129**,
-  path length **43**. (`repoArg()` calls `resolve()`, a no-op on an already-absolute path,
+  repoE 56 ok · optionalLocalReactClient **failed, 1 finding across 89**:
+  `not-a-member/ds.member.<shape-file>.<ShapeName>: reference answer is graded wrong (chose "X", answer is X)`
+- the seed hash of the local client path was recomputed and matched the recorded value. (`repoArg()` calls `resolve()`, a no-op on an already-absolute path,
   so `g.repo` is the string as passed.)
 
 **2. `pnpm typecheck`** — PASS before edits and after. Exit 0, all four projects, no output.
@@ -111,19 +110,19 @@ at each seed.
 6/0/0/0 and 3/0/0/0 — exactly what the plan predicted. The six at the default seed:
 
 ```
-repoD       ds.collection.server/src/release.ts.RegisteredMessage            "t"
-repoD       ds.collection.server/src/ws-gate.ts.RegisteredMessage            "t"
-repoD       ds.collection.web/src/components/ContextMenu.tsx.Props           "x"
-repoD       ds.collection.web/src/components/ContextMenu.tsx.Props           "y"
-repoAClient ds.member.src/features/applications/ppb3-pistol/types.ts.Sex     "X"
-repoAClient ds.member.src/types/application.ts.ApplicationStatus             "X"   <- the visible finding
+repoD       ds.collection.<server-shape-a>            "t"
+repoD       ds.collection.<server-shape-b>            "t"
+repoD       ds.collection.<web-shape>.Props           "x"
+repoD       ds.collection.<web-shape>.Props           "y"
+optionalLocalReactClient ds.member.<client-shape-a>     "X"
+optionalLocalReactClient ds.member.<client-shape-b>     "X"   <- the visible finding
 ```
 
-At 1337 the surviving three are the two repoD `ContextMenu` ones and the
-repoAClient `Sex` one. **One detail of the plan is off:** it says that at 1337 the
-offending `X` "is a distractor, not the answer" on the `ApplicationStatus`
+At 1337 the surviving three are the two repoD web-shape ones and the
+optional local React client first shape. **One detail of the plan is off:** it says that at 1337 the
+offending `X` "is a distractor, not the answer" on the second client-shape
 question. Measured, at 1337 that question does not carry a one-character choice
-at all — `X` is not among its four choices. The `Sex` question is the one that
+at all — `X` is not among its four choices. The first client-shape question is the one that
 carries `X` as a distractor at both seeds. The conclusion the plan drew (selftest
 is `ok` at 1337, and five of six one-character choices are invisible to it) is
 unaffected.
@@ -138,11 +137,11 @@ After D-F-1: **8 passed (8)**.
 
 **5. `PSQ_NO_CORPUS=1 pnpm test`** — PASS. **284 passed | 58 skipped (342)**,
 25 files passed | 3 skipped. 272 + 12 new (8 + 4); skipped count **unchanged at 58**,
-so the private corpus config is intact.
+so the optional local-checkout config is intact.
 
 **6. `pnpm test`** — PASS. **342 passed (342)**, 28 files passed, 0 failed, 0 skipped.
 
-**7. selftest, six roots, CLI default seed** — PASS. All six `ok`; the repoAClient
+**7. selftest, six roots, CLI default seed** — PASS. All six `ok`; the optionalLocalReactClient
 finding is gone. Counts **213 / 107 / 2 / 136 / 56 / 89**, unchanged from baseline.
 
 **8. selftest, six roots, `--seed 1337`** — PASS. Byte-identical result lines to
@@ -157,9 +156,9 @@ confirms `--seed` does reach the CLI.
 
 **9. Control (a), D-F-1, at the OLD default seed 916108129** — PASS, non-vacuous.
 - `grade.ts` reorder reverted, everything else in place,
-  `psq selftest --repo /Users/james/Developer/paper-profile/client --seed 916108129`
+  `psq selftest --repo <local-client-path> --seed <recorded-seed>`
   → `selftest failed — 1 finding(s) across 89 questions` /
-  `not-a-member/ds.member.src/types/application.ts.ApplicationStatus: reference answer is graded wrong (chose "X", answer is X)`
+  `not-a-member/ds.member.<shape-file>.<ShapeName>: reference answer is graded wrong (chose "X", answer is X)`
   — the baseline message verbatim.
 - Restored, same seed, same command → `selftest ok — 89 questions`.
 
@@ -206,8 +205,8 @@ roughly thirty lines, so the plan's ungated fallback was not used.
   **vacuous**: reverting `:193` to `hashSeed(g.repo)` produced a byte-identical
   prompt order. That fixture's bank is too small for `selectQuiz`'s round-robin to
   be seed-sensitive at n=3. Reported rather than accepted.
-- Rerun on repoAClient (89 questions) at `--n 12`:
-  - piped `psq quiz --repo <repoAClient> --n 12` (12 blank lines on stdin, ANSI
+- Rerun on optionalLocalReactClient (89 questions) at `--n 12`:
+  - piped `psq quiz --repo <optionalLocalReactClient> --n 12` (12 blank lines on stdin, ANSI
     stripped) emits 12 prompts whose first lines are **identical, in order**, to
     `selectQuiz(buildBank(g, seeded, DEFAULT_SEED), 12, DEFAULT_SEED).map(q => q.prompt)`.
     (Comparison is on each prompt's first line only — cloze prompts are multi-line
@@ -221,7 +220,7 @@ gate, and it is a one-off probe, not a committed test.
 
 **12. Determinism** — PASS.
 - selftest over all six roots, run twice at the default seed: `diff` clean.
-- piped `psq quiz --repo <repoAClient> --n 12` run twice: full transcript
+- piped `psq quiz --repo <optionalLocalReactClient> --n 12` run twice: full transcript
   byte-identical after ANSI stripping.
 
 **13. `git status --porcelain`** — 15 modified + 2 new tests + this audit = the 18
@@ -233,7 +232,7 @@ paths and nothing else. No fixture, no `apps/web`, no `apps/desktop`, no `e2e/`.
    re-run into passing.** No test was rewritten: both parity cases are live under
    the combined revert. The plan's claim that `apps/cli:95` gates case 3 is false
    and cannot be made true, because the value it replaced is the same number.
-2. **Gate 3's minor factual correction:** at 1337 the `ApplicationStatus` question
+2. **Gate 3's minor factual correction:** at 1337 the second client-shape question
    has no one-character choice at all, rather than carrying `X` as a distractor.
    Every count the plan predicted (6/0/0/0 and 3/0/0/0) was met.
 3. **Gate 11 needed a larger bank than the plan sketched.** The fixture-at-n=3

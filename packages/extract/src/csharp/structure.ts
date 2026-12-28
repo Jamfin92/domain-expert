@@ -428,8 +428,8 @@ function parseBody(
         // corpus failure: on every real input in the corpus the old
         // first-`;` terminator and this scan produce identical output. The
         // shape it exists for is an expression body holding a statement
-        // lambda or block literal that contains a `;` — no corpus repo has
-        // one today; `mini-efcore-refs` has a manufactured case, and
+        // lambda or block literal that contains a `;` — no committed fixture
+        // except the manufactured `mini-efcore-refs` case has one today, and
         // `structure.test.ts` has three.
         const start = k + 1;
         let scan = start;

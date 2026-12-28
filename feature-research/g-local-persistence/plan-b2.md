@@ -461,7 +461,7 @@ B19, B20, B21, B22, B23, B26, B28.
 `PSQ_NO_CORPUS=1 pnpm test` is **329 passed | 58 skipped**. **Confirm both
 before the first edit** — they are inherited numbers and were not re-measured
 for this plan. **Skipped must stay at 58** at every step; a drop means the
-private corpus config vanished, not that something improved. `pnpm typecheck`
+optional local-checkout config vanished, not that something improved. `pnpm typecheck`
 must exit 0 across all four projects.
 
 **Also measure and record:** rehydrate cost per repo, stored-graph path versus

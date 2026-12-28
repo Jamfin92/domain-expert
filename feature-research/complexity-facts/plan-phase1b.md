@@ -54,7 +54,7 @@ lesson: a count is not a control.
 
 Re-verified and unchanged:
 
-- The blocker reproduces: `psq graph --repo ~/Developer/northwind-fullstack`
+- The blocker reproduces: `psq graph --repo northwind-fullstack`
   prints `NorthwindDbContext  8 entities, 8 relations` and nothing of the client.
 - `extractDotnet` at the full-stack root == at `server/`: 8 / 8 / 10.
 - Each reader is a silent, instant no-op on the other's territory —
@@ -64,8 +64,8 @@ Re-verified and unchanged:
   `files.ts:42`), so a client-rooted path `src/pages/orders-page.tsx` is exactly
   `client/` + itself at the outer root. Verified by matching all 5 calls, all 33
   shapes and all 77 components across the two roots under a plain string prefix.
-- **No corpus repo and no fixture changes provider.** repoA 101 `.cs` / 0 `.ts`,
-  repoB 39 / 0, repoC 0 / 9, repoD 0 / 163, repoE 0 / 28, repoAClient 0 / 260;
+- **No optional local checkout and no fixture changes provider.** repoA 101 `.cs` / 0 `.ts`,
+  repoB 39 / 0, repoC 0 / 9, repoD 0 / 163, repoE 0 / 28, optionalLocalReactClient 0 / 260;
   only `mini-efcore*` hold `.cs` and none holds a `.ts`.
 - Hermetic baseline: `PSQ_NO_CORPUS=1 pnpm test` → **178 passed | 58 skipped
   (236), 0 failed**.
@@ -255,7 +255,7 @@ verified silent on `mini-node` and `mini-fullstack`, neither of which has a
 
 ### D7 — The fixture is hand-written `mini-fullstack-csharp`, and it uses `paths`.
 
-Verified: `~/Developer/northwind-fullstack` is on `b2-northwind-client` at
+Verified: `northwind-fullstack` is on `b2-northwind-client` at
 `55b5437`, clean tree, **no tags**, and **that branch is not on origin** (origin
 has `main` and `b1-northwind-server` only). Vendoring now would couple 1b to the
 tagging decision `northwind-testbed/progress-b2b-3.md` leaves open, and there is
@@ -374,7 +374,7 @@ One component is enough. A second buys nothing this plan names.
 1. `PSQ_NO_CORPUS=1 pnpm test` → **0 failed**, and state the **exact** expected
    total before running it, from 178 | 58 (236) plus the tests this phase adds.
    "≥ 178" is not an assertion.
-2. Full `pnpm test` with the corpus → exact numbers. No corpus repo can change
+2. Full `pnpm test` with the corpus → exact numbers. No optional local checkout can change
    provider (verified), so any corpus failure is either the repo-D route
    assertion step 13 is fixing, or something this phase caused. Say which.
 3. `pnpm typecheck` — and with step 3 this is now a real control for D5, not a
@@ -388,7 +388,7 @@ One component is enough. A second buys nothing this plan names.
    **Expect findings on Northwind** — that is Phase 1b-ii's subject, not a
    regression. Record the number and move on.
 5. **Measured end-to-end**, through the real `extract()`, on
-   `~/Developer/northwind-fullstack`: `provider: "fullstack"`,
+   `northwind-fullstack`: `provider: "fullstack"`,
    `contextName: NorthwindDbContext`, **8 entities, 8 relations, 43 shapes,
    0 routes, 5 client calls, 77 components**, and — the control B1 was missing —
    **all five client calls attributed exactly as they are when rooted at
@@ -416,7 +416,7 @@ One component is enough. A second buys nothing this plan names.
   computable, and the top candidate for a later phase. 1b-i warns (D3) and stops.
 - **Per-fact provenance** — a `source` field on `Entity` / `Shape`.
 - **Changing `programFor`.** D6 cut it; single-stack extraction stays
-  byte-identical, and corpus repoD keeps its numbers.
+  byte-identical, and optional local inline-DDL checkout keeps its numbers.
 - **C# route reading.** `dotnet.ts:613-615` stays hardcoded empty.
 - **Vendoring or tagging Northwind.**
 - **Any complexity metric.** That is Phase 2, unblocked either way.
@@ -455,9 +455,9 @@ while keying the id on `shape.file`:
 - `ds-cloze.ts:91/93` `discriminator`
 - `ds-cloze.ts:71/73` `fieldType` (collides only when the field spelling matches)
 
-**Measurable today, before the merge exists:** corpus repoAClient has ≥18
+**Measurable today, before the merge exists:** optional local React client has ≥18
 duplicated shape names (the worst repeated 11 times, three more at 9-10 each;
-names withheld — corpus repo) and repoD ≥39. Run `pnpm psq selftest --repo <repoAClient>`
+names withheld — optional local checkout) and repoD ≥39. Run `pnpm psq selftest --repo <optionalLocalReactClient>`
 first; the real number decides the shape of the fix.
 
 Likely fix: one helper — `shapeLabel(g, shape)` returning `shape.name` when
