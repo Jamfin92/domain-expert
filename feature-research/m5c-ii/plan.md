@@ -68,7 +68,7 @@ slashes do not protect it — `Card [src/x/Card.tsx]` collapses to `tsx]` too.
 Rev 1 claimed no input in existence makes this generator fire. **That was wrong.**
 The committed template `test/corpus.local.example.json` declares no client
 expectations, but the live (gitignored) `test/corpus.local.json` declares a
-**`repoAClient`** entry with `componentChains`, pinned by
+**`optionalLocalReactClient`** entry with `componentChains`, pinned by
 `packages/extract/test/node.test.ts:178-210`. Measured on it:
 
 | Metric | Value |
@@ -140,7 +140,7 @@ That is a good reason, and a different one from the one rev 1 gave.
   > now pinned — the colliding variant as dropped, the non-colliding one as
   > **still asked**.
 - **D-E-3b — drop the question if any choice is a single character.** Measured
-  cause of the *existing* `repoAClient` selftest failure: `grade.ts:50` treats a
+  cause of the *existing* `optionalLocalReactClient` selftest failure: `grade.ts:50` treats a
   one-letter answer as an option letter before the text branch runs, so a
   one-character choice can never be selected by text. That bug is not this
   phase's to fix, but shipping into it would be.
@@ -280,7 +280,7 @@ Every count re-derived from gate 1, never guessed.
 5. `pnpm test:e2e` — baseline **22**, expect **23**, 0 failed.
 6. **selftest.** On `mini-fullstack-react`: exit 0, and the question count must
    rise from **2** and include `client.busiest`. On the other roots: record
-   counts. **`repoAClient` exits 1 today with exactly 1 finding** (a
+   counts. **`optionalLocalReactClient` exits 1 today with exactly 1 finding** (a
    pre-existing `not-a-member` bug — a one-character choice swallowed by
    `grade.ts:50`'s option-letter shortcut, unrelated to this work). Pin that
    count at **1**; "exit 0 on six roots" is the wrong gate and never covered this
@@ -352,7 +352,7 @@ Every count re-derived from gate 1, never guessed.
   per request. This changes `packages/quiz` *source*, which pid 16538
   `tsx`-loaded at `Fri Sep 4 15:05:56`. Deploy remains James's call (D-C-8).
 - **`grade.ts:50`'s option-letter shortcut is a live bug** in the bank
-  (one confirmed casualty on `repoAClient`). D-E-3b sidesteps it; it is not
+  (one confirmed casualty on `optionalLocalReactClient`). D-E-3b sidesteps it; it is not
   fixed.
 - **Weak hermetic bank floor.** The fixture's whole bank is 2 questions, because
   with 1 entity and 0 shapes most generators hit `MIN_CHOICES` and return `null`.
@@ -365,10 +365,10 @@ Every count re-derived from gate 1, never guessed.
 | Rev 1 said | Rev 2 says | Because |
 |---|---|---|
 | Label as `Name (file.tsx)`, mirroring `shapeLabel` | Extension stripped, plus a no-dot guard | Measured: `normalize()` collapses every such label to `tsx)`, making the question unfailable |
-| "The generator cannot fire on any input in existence" | It fires on `repoAClient` today | Measured: 201 components, 50 calls, top 11 unique. Rev 1 read the committed *template*, not the live corpus config |
+| "The generator cannot fire on any input in existence" | It fires on `optionalLocalReactClient` today | Measured: 201 components, 50 calls, top 11 unique. Rev 1 read the committed *template*, not the live corpus config |
 | Fixture growth is a precondition | Fixture growth is the hermetic control | Follows from the above; the reason changed, the work mostly did not |
 | Gate: bare-name label → colliding-choices selftest finding | → generator emits nothing | Dedupe happens before the choice floor, so a duplicate-choice question can never reach selftest from an `mcq()`-built generator |
-| Gate: "selftest exit 0 on all six roots" | Pin `repoAClient` at exactly 1 finding | It exits 1 today, pre-existing and unrelated |
+| Gate: "selftest exit 0 on all six roots" | Pin `optionalLocalReactClient` at exactly 1 finding | It exits 1 today, pre-existing and unrelated |
 | Unit tests in `packages/quiz/test/` | Root `test/` | `packages/*/test/**` is typechecked by nothing |
 | 3 admin/Panel calls reusing existing routes | One of them unmatched | Avoids two identical rows under one header |
 | D-E-1: a 4th fixture costs a harness entry | It costs neither | `MINI_SOLUTION_TIE` has no e2e constant and no harness entry |

@@ -12,7 +12,7 @@ Written after `measurement.md` (same directory), which refuted the premise this
 phase inherited. Read that first. Rev 2 folds in a plan review that found four
 blocking defects in rev 1; they are fixed here and noted at the end.
 
-Corpus repos are referred to by the config's neutral keys — no repo name, path or
+Optional local checkouts are referred to by the config's neutral keys — no repo name, path or
 source line appears here. **This repo is PUBLIC.**
 
 > The directory name `h-e-call-vs-mention` is now a **misnomer**. There is no
@@ -120,7 +120,7 @@ delete M2, M3, M6 and the Gap-2 fixture case outright.
 - The fallback exists to undo wedging that depth tracking itself introduces
   (`measurement.md:78-82`: shipped 2/1, naive depth-tracked 1/0, depth-tracked +
   fallback 2/1 — i.e. back to today's behaviour).
-- The case for it is the **nested statement-lambda shape**, which no corpus repo
+- The case for it is the **nested statement-lambda shape**, which no optional local checkout
   currently contains. So the Gap-2 fixture case is **manufactured for a shape the
   corpus does not have**. That is a legitimate reason to ship it — the walker will
   meet that shape eventually and silently drop refs — but it must not be recorded
@@ -138,7 +138,7 @@ member whose expression holds a statement lambda or block literal containing a
 Both are the "passes by finding nothing" kind. Neither closes by asserting a
 count that is already true.
 
-**Gap 1 — the receiver rule has no positive control outside the private corpus.**
+**Gap 1 — the receiver rule has no positive control outside the optional local checkouts.**
 The hermetic fixture matches it **0 times** today. Close it by adding a fixture
 case the rule actually catches: a bare `Student.<member>` receiver read. It must
 produce a ref **without** the rule and none **with** it. **It must sit on its own
@@ -316,7 +316,7 @@ warning could hide.
 
 - `pnpm test` — currently **464 (36 files)**. Record the new count.
 - `PSQ_NO_CORPUS=1 pnpm test` — green baseline is **406 passed / 58 skipped**.
-  Skipped must be exactly 58; below 58 means the private corpus config vanished:
+  Skipped must be exactly 58; below 58 means the optional local-checkout config vanished:
   **stop, do not "fix" it**.
   **A pre-existing red is possible** — 1 failure in 12 clean-tree runs was seen
   during plan review (message not captured). If a run is red, **capture the

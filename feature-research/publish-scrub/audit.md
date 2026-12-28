@@ -2,8 +2,8 @@
 
 Note on vocabulary: this audit is itself committed, so it never spells the
 eight scrubbed terms. They are, indirectly: the kebab-case repo name and the
-PascalCase namespace form of corpus repo A (terms 1–2), the repo names of
-corpus repos D, E, C and B (terms 3–6), corpus repo B's namespace form
+PascalCase namespace form of optional local EF checkout (terms 1–2), the repo names of
+the other optional local checkouts (terms 3–6), second optional local EF checkout's namespace form
 (term 7), and the developer's home-directory prefix (term 8). The literal
 list lives only in the gitignored `test/corpus.local.json` and in the
 replacement file in the session scratchpad, both outside the committed tree.
@@ -64,20 +64,18 @@ Plus the history rewrite, which touched every historical commit.
 `corpusRepo(key)` / `corpusDdl(repo)` over a JSON file read at test time,
 with typed interfaces (`CorpusRepo`, `CorpusNodeExpect`, `CorpusDotnetExpect`,
 `CorpusStructureExpect`, `CorpusFluentExpect`, `CorpusGraphExpect`,
-`CorpusQuizExpect`). Keys are neutral: `repoA` (C# + React, flat fluent
-style), `repoB` (C#, nested fluent style), `repoC` (TS, schemaless),
-`repoD` (TS, inline DDL), `repoE` (TS, constant-bound DDL) — the same
+`CorpusQuizExpect`). Keys are neutral: `repoA`, `repoB`, `repoC`, `repoD`, `repoE` — the same
 letters the redacted docs use. `corpusRepo` returns null when the config,
 the entry, or the repo on disk is absent, or under `PSQ_NO_CORPUS=1`; the
 old `hasCorpus`/`CORPUS`/`CORPUS_DDL` exports are gone.
 
-Every ground-truth literal read from a private repo moved into the JSON
+Every ground-truth literal read from a local checkout moved into the JSON
 `expect` blocks: table names, table/property/relation counts, relation ids,
 warning strings, entity/shape/field names, namespaces, repo-internal file
 paths, route counts and route paths. The six corpus test files
 (`node`, `dotnet`, `fluent`, `structure` in packages/extract, plus
 `graph` and `quiz`) keep their exact describe/it structure and consume the
-config; no committed test names anything from a private repo.
+config; no committed test names anything from a local checkout.
 `test/corpus.local.example.json` documents the full shape with obviously
 fake values (verified key-for-key identical in structure to the real file).
 
@@ -88,15 +86,15 @@ The home-directory literal at :49 is now
 
 ### Prose (src comments, README, feature-research)
 
-Repo names replaced by "corpus repo A"…"corpus repo E" with the behaviour
+Repo names replaced by "optional local EF checkout"…"optional local constant-schema checkout" with the behaviour
 that made them worth citing kept (flat vs nested fluent config, inline vs
-constant-bound DDL, the WebSocket-only client, the 9-level-deep namespace,
+constant-bound DDL, the non-HTTP client, the 9-level-deep namespace,
 the schemaless negative fixture). Private endpoints, service-module paths
 with line numbers, table lists and shape names in the docs were replaced by
 neutral descriptions ("a service module three hops from the component",
 "its eight hand-verified stable table names", "a login POST", …). The
 technical lessons — the 3-hop finding, the oracle's known-miss catalogue,
-why no corpus repo can exercise M5a, the drift-oracle reasoning — survive
+why no optional local checkout can exercise M5a, the drift-oracle reasoning — survive
 intact. The example namespace in `packages/quiz/src/normalize.ts` is now a
 fictional `Acme.Api...`. The port-allocation comment in
 `apps/server/src/index.ts` no longer names the neighbouring services.
@@ -115,7 +113,7 @@ fictional `Acme.Api...`. The port-allocation comment in
    Restored the original semantics: `plural` over every configured pair,
    `singular` over the first.
 3. `--replace-message` was added alongside `--replace-text`: one historical
-   commit subject named a corpus repo, and content-level replacement alone
+   commit subject named an optional local checkout, and content-level replacement alone
    does not touch commit messages. Same replacement file for both.
 4. `feature-research/publish-scrub/plan.md` was itself redacted before
    committing — it spelled all eight terms verbatim, and the tree-level grep
@@ -150,7 +148,7 @@ run re-verified at 211 passed.
 over the single local clone (verified beforehand: private, no forks, no
 stars, no PRs, no other clone). The replacement file lives in the session
 scratchpad, not in the repo; its rules are case-insensitive regexes mapping
-each private repo's name forms to `corpus-repo-a`…`corpus-repo-e` and the
+each local checkout's name forms to `corpus-repo-a`…`corpus-repo-e` and the
 home prefix to `~`. 26 commits rewritten; `git log --oneline` reads
 sensibly (e.g. the old expectation-fix commit now says "fix stale
 corpus-repo-d corpus expectation"). Exactly one ref remains
@@ -185,7 +183,7 @@ final report to the orchestrator, not here.
 
 - The gitignored `test/corpus.local.json` is the only copy of the moved
   ground truth. Losing it means re-deriving the expectations from the
-  private repos (all still possible — nothing was destroyed at the source).
+  local checkouts (all still possible — nothing was destroyed at the source).
 - The example config's fake values do not satisfy the extractor; a stranger
   filling it in must supply repos matching the documented shape, and the
   tests will fail (not skip) on a config whose expectations are wrong —
@@ -202,11 +200,11 @@ final report to the orchestrator, not here.
 
 # Second pass (2026-08-24) — two terms the first sweep missed
 
-An independent sweep of the sibling directories in ~/Developer found two
-more private-repo names in this repo that the first pass's term list did
+An independent sweep of the sibling directories in a local projects directory found two
+more local-checkout names in this repo that the first pass's term list did
 not cover. Per the audit's vocabulary rule, they are named here only
-indirectly: term 9 is the repo name of a private CLI-runner project;
-term 10 is the repo name of a private eval-harness project, which also
+indirectly: term 9 is the repo name of a local CLI-runner project;
+term 10 is the repo name of a local eval-harness project, which also
 appeared once as an internal file path into that repo (its bench selftest
 script). The literals live only in the replacement file in the session
 scratchpad (`replacements2.txt`), outside the committed tree.
@@ -282,7 +280,7 @@ so they are covered by the rows above.)
 
 - Unchanged from the first pass, with one addition: the first pass's
   "verified" claim was falsified by a broader sweep, so a final
-  independent sweep against the full list of the user's private project
+  independent sweep against the full list of the user's local checkout
   names (not just the ones already found) remains worthwhile before the
   push and visibility change.
 - `origin` still holds the PRE-rewrite history until the orchestrator

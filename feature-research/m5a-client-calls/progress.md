@@ -38,7 +38,7 @@ unchanged.
 
 `PSQ_NO_CORPUS=1` **skips exactly the tests that catch this phase's defects.**
 The corpus-on run is the load-bearing gate. A green hermetic run proves nothing
-about corpus repo E's zero-warning contract.
+about optional local constant-schema checkout's zero-warning contract.
 
 PATH note, superseding M9a's advice: `export PATH="$HOME/.local/share/fnm/node-versions/v24.19.0/installation/bin:$PATH"`.
 
@@ -49,7 +49,7 @@ PATH note, superseding M9a's advice: `export PATH="$HOME/.local/share/fnm/node-v
 
 1. Guard 2 rejected any call whose second argument was a bare identifier, which
    killed `api.post("/things", data)` — *the* axios signature, present verbatim
-   in corpus repo A. Silent, undocumented.
+   in optional local EF checkout. Silent, undocumented.
 2. `fetchMethod` returned an unconditional `GET` whenever it failed to
    *recognise* a key form. `{ "method": "POST" }` — answer in the source — was
    reported as GET.
@@ -71,9 +71,8 @@ held up; keep it.
 ## Decisions made
 
 - **The reader does not look inside components**, despite "React clients". The
-  one real React app available (corpus repo A) puts the URL literal **3 hops**
-  from the component — component → react-query hook → `*.service.ts` → axios
-  instance holding only `baseURL: "/api"`. A component-local search finds zero
+  one real React app available (optional local EF checkout) puts the URL literal several hops
+  from the component — component → data hook → service module → shared HTTP client. A component-local search finds zero
   call sites there. M5a records calls where they physically are; attribution is
   M5b's problem.
 - **No warnings except on ambiguous matches.** The first plan said "warn on
@@ -90,7 +89,7 @@ held up; keep it.
   `app.get(path, handler(...))` — a CallExpression guard 2 never sees.
 - **Computed keys are skipped blanket**, not just literal `["method"]`. `[k]`
   can't be ruled out as `method` without a checker. Drops calls rather than
-  inventing methods; costs nothing measurable (corpus repo A unaffected).
+  inventing methods; costs nothing measurable (optional local EF checkout unaffected).
 - **Corpus test rejected.** No repo on disk has both an Express route surface and
   an HTTP-calling client of it. Self-analysing `domain-expert` would turn every
   future `apps/web` edit into a failure in an unrelated phase.
@@ -100,7 +99,7 @@ held up; keep it.
 - **`enclosing: null` is documented as "module scope" but is also returned for
   object-literal arrow properties, class property arrows, constructors,
   get-accessors and anonymous default exports.** A small fabricated fact.
-  **M5b depends on this field** — tighten it there. corpus repo A's services use
+  **M5b depends on this field** — tighten it there. optional local EF checkout's services use
   object-literal *methods*, which do resolve correctly.
 - Trailing slashes and `#fragments` are not normalised: `fetch("/api/items/")`
   never matches route `/api/items`. Silent, uncatalogued.
@@ -141,7 +140,7 @@ Also still open, unchanged from M9b: **3D picking** (raycast against building
 meshes; `selected` is treated two ways in 3D — header badge hidden, aside still
 shows the stale 2D selection) and orbit controls. Neither is a README milestone.
 
-A C# route reader would let corpus repo A participate — it is the only real React
+A C# route reader would let optional local EF checkout participate — it is the only real React
 client on disk, and its 50 extracted calls all sit at `matches: null` purely
 because its backend is C# and produces no route facts.
 

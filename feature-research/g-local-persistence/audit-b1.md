@@ -77,7 +77,7 @@ Baseline measured today at `18b8143`: `pnpm test` → **365 passed (365)**,
 | # | Result | What was run, and what came back |
 |---|---|---|
 | B1 | **PASS** | `pnpm typecheck` → exit 0, no diagnostics, all four projects. **Control, run:** changing `provided?: Workspace` to `provided: Workspace \| undefined` leaves `tsc -p tsconfig.json --noEmit` at **exit 0** and makes the four-project script fail at `apps/desktop/src/main.ts(29,35): error TS2554: Expected 1-2 arguments, but got 0`. The root project excludes `apps/desktop`; the phrasing is load-bearing and is now measured, not asserted. Reverted. |
-| B2 | **PASS** | `PSQ_NO_CORPUS=1 pnpm test` → **329 passed \| 58 skipped (387)**, 0 failed, exit 0. **Skipped held at 58**, matching G-a. The private corpus config is intact. |
+| B2 | **PASS** | `PSQ_NO_CORPUS=1 pnpm test` → **329 passed \| 58 skipped (387)**, 0 failed, exit 0. **Skipped held at 58**, matching G-a. The optional local-checkout config is intact. |
 | B3 | **PASS** | `pnpm test` → **387 passed (387)**, 30 files, 0 failed, exit 0. |
 | B5a | **PASS** | `store.test.ts` "B5a: stores a fingerprint equal to an independently computed digest". Opens `mini-efcore` with `seed: 99, rows: 7` through an unnormalized path; asserts the stored `fingerprint` matches `/^[0-9a-f]{64}$/` **and** equals `digestOf(resolve(MINI_EFCORE))` computed in the test, plus `path`, `id`, `seed`, `rows`, `extractor` and the entity count. **Mutant:** writing `fingerprint: ""` → 1 failed, B5a only. See "Plan corrections" for the raw-vs-resolved half. |
 | B12 | **PASS** | `chmod 0500` on the state dir **before the first open**, so the store cannot even create `repos/`. `POST /api/repos` → **201**, and exactly one line arrives in the injected `log`, containing `psq store` and the repo id. **Control 1** (the mechanism): removing the `this.log(...)` call → 1 failed, B12 only. **Control 2** (paired test): a writable store logs **nothing**, so "the log is non-empty" is a statement about the failure and not about noise. |
@@ -286,7 +286,7 @@ G-b1, but somebody should catch it in the act.
   no corpus path. Verified by reading each envelope's `path`, then
   `rm -rf ~/.local/share/psq`. The directory is absent again, as B17's comment
   claims. **This is the D-Gb-7 failure mode happening for real**, and the same
-  mutant run with corpus tests in scope would have deposited private repo paths
+  mutant run with corpus tests in scope would have deposited local checkout paths
   and entity names there. Any future mutation of that line should be run with
   `XDG_DATA_HOME` pointed at a temp directory.
 - **B17's comment will go stale.** It says `~/.local/share/psq` "does not exist

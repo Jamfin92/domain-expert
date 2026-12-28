@@ -217,16 +217,16 @@ also match fact 9. The shape-field side of the corrected table reproduced too
 confirming that restricting search to entity names would answer the motivating
 example with an empty list.
 
-`repoAClient` (the separate corpus entry rev 2 conflated with repoA) was also
+`optionalLocalReactClient` (the separate corpus entry rev 2 conflated with repoA) was also
 swept: 0 entities, 0 hits, and **20 email-ish shape fields across 15 distinct
 shapes**. **Correction (review round 3):** this paragraph read "15 email-ish
 shape fields" — a *shape* count wearing a *field* label, and it broke its own
 arithmetic. The plan's `[B3]` explains rev 2's wrong "24" as repoA plus
-repoAClient, and 4 + 20 = 24 while 4 + 15 = 19. Both sides were re-measured by
+optionalLocalReactClient, and 4 + 20 = 24 while 4 + 15 = 19. Both sides were re-measured by
 dumping the fields, not by reasoning: repoA has **4 email-ish fields across 4
 distinct shapes** (`LoginRequest.Email`, `RegisterRequest.Email`,
 `UserProfileDto.Email`, `WaitlistSignupRequest.Email` — one field each, so its
-"4" is right under either label), and repoAClient has **20 fields across 15
+"4" is right under either label), and optionalLocalReactClient has **20 fields across 15
 shapes** (several `*FormData` shapes carry two, e.g.
 `PutnamHomeImprovementFormData.email` and `.businessEmail`). 4 + 20 = 24
 reproduces rev 2's number exactly, so `[B3]`'s account of where it came from is
@@ -245,7 +245,7 @@ real output, not a bug") showing up on real data.
 | `PSQ_NO_CORPUS=1 pnpm test` | 348 passed \| 58 skipped (406) | **363 passed \| 58 skipped (421)** |
 | `pnpm typecheck` | exit 0 | **exit 0** (all four projects) |
 
-Skipped stayed at **58**, so the private corpus config is intact and the sweep
+Skipped stayed at **58**, so the optional local-checkout config is intact and the sweep
 numbers above are trustworthy. +15 tests: 11 unit + 4 route (the 404 loop gained
 an iteration, not a test). `pnpm test:e2e` was **not** run.
 
@@ -411,7 +411,7 @@ recorded one gap without fixing it (§6, the `namespace`/`file` tiebreaks).
 
 Counts are unchanged on purpose: H9d, H7b and the `path` label are assertions
 added to existing tests, not new `it` blocks. Skipped held at **58**, so the
-private corpus config is intact. `pnpm test:e2e` was **not** run.
+optional local-checkout config is intact. `pnpm test:e2e` was **not** run.
 
 ## 8. Review round 2 — three ungated payload fields, and a correction that was itself wrong
 
@@ -473,7 +473,7 @@ Counts are unchanged on purpose: H1b/H1c/H1d are assertions folded into the
 existing H1 test — H1's `reasons` assertion was widened into a whole-object
 `toEqual` on `hits[0]`, alongside the unchanged names-list assertion — not new
 `it` blocks. Skipped held at **58**, so the
-private corpus config is intact. `pnpm test:e2e` was **not** run.
+optional local-checkout config is intact. `pnpm test:e2e` was **not** run.
 
 ## 9. Review round 3 — Ship, with the audit's own numbers corrected
 
@@ -494,10 +494,10 @@ was copied from the review report.
    Rounds 1 and 2 added assertions to existing tests, so against `c946079` the
    same mutants redden H1 **11**, H2 **6**, H6 **3**. Every mutant still
    reddens; the table was never re-based and now says so.
-3. **repoAClient's count was wrong and broke its own arithmetic** (§2). "15
+3. **optionalLocalReactClient's count was wrong and broke its own arithmetic** (§2). "15
    email-ish shape fields" was a shape count with a field label: the true
    figures are **20 fields across 15 shapes**, which makes the plan's `[B3]`
-   account of rev 2's "24" (repoA 4 + repoAClient 20) add up, where 4 + 15 did
+   account of rev 2's "24" (repoA 4 + optionalLocalReactClient 20) add up, where 4 + 15 did
    not.
 4. **Two line citations had drifted** — the 404 loop is at `api.test.ts:120-127`
    with its `for` at `:124-126`, not `:118-123` (cited twice, both fixed). The
@@ -528,7 +528,7 @@ already" is the reason to re-measure, not the reason to skip it.
 
 Unchanged by construction: round 3 edited **this file only**, no source and no
 test. The run is a no-op control confirming exactly that — and skipped held at
-**58**, so the private corpus config is still intact and §2's sweep numbers
+**58**, so the optional local-checkout config is still intact and §2's sweep numbers
 remain trustworthy. `pnpm test:e2e` was **not** run.
 
 Every mutant applied during this round's re-measurement (H1/H2/H3/H4/H6, against

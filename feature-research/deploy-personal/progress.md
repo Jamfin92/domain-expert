@@ -83,7 +83,7 @@ modified, 7 new). Nothing outside it.
 ## Deviations from the approved plan (all recorded in `audit.md`)
 
 - **`plan.md` is not byte-verbatim.** The approved plan's own prose named a
-  corpus repo twice (decisions D-B-3 and D-B-6, comparing to an existing
+  optional local checkout twice (decisions D-B-3 and D-B-6, comparing to an existing
   loopback-only service on this Mac). The corpus sweep caught it; the two
   clauses were reworded before commit. The rule stands: the sweep is a
   per-commit gate, and it caught a leak that originated in the orchestrator's
@@ -148,7 +148,7 @@ Full text in `plan.md`. The ones the next phases must not undo:
   - **No Dockerfile, no CI.** The corpus config is the only copy of the ground
     truth.
 - Non-blocking leftovers from review, not gates: the UI maps every 401 to the
-  "requires a token" message (correct today, one cause); `/Users/james`
+  "requires a token" message (correct today, one cause); `/Users/you`
   appears in records (precedent in the pushed tree); the `deploy.sh` plist
   heredoc trusts `$PSQ_PORT` unescaped, safe by the checker's `/^\d+$/`.
 - **Next: Phase C (1b-ii).** `shapeLabel(g, shape)` helper at the five prompt

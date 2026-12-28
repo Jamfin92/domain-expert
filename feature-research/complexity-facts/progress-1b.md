@@ -27,13 +27,13 @@ with every node-side path re-prefixed by `relative(root, nodeRoot)`.
 single directory below it that has one, else the root with a warning naming the
 candidates. Root selection is confined to the fullstack path, so **every
 single-stack extraction is byte-identical to before** — which is what keeps
-corpus repoD (no root tsconfig, four nested) off this change.
+optional local inline-DDL checkout (no root tsconfig, four nested) off this change.
 
 **`provider` is now `z.enum([...])`**, not `z.string()`. That is what makes
 `pnpm typecheck` a real control: deleting a consumer arm fails to compile
 (`detect.ts(51,44): error TS2366`, observed).
 
-### Measured, on `~/Developer/northwind-fullstack`
+### Measured, on `northwind-fullstack`
 
 | | before | after |
 |---|---|---|
@@ -118,7 +118,7 @@ open risk.
 **2. Phase 1b-ii is smaller than predicted and reproducible hermetically.**
 The plan predicted ~8 findings on Northwind; the real number is **2**. The new
 fixture also carries exactly 2 — the **first hermetic reproduction** of a defect
-that until now existed only on gitignored corpus repos. Note the fixture's
+that until now existed only on gitignored optional local checkouts. Note the fixture's
 findings were a *choice*, not forced: D7 mandates a shared DTO name, not that
 both twins carry exactly one optional field differing by case, and that second
 property is the actual trigger.

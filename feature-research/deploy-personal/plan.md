@@ -1,6 +1,6 @@
 # Phase B — Deploy, personal — PLAN
 
-Repo: `/Users/james/Developer/domain-expert`, branch `m5b-component-attribution`
+Repo: `/home/you/src/domain-expert`, branch `m5b-component-attribution`
 at `89448e7` (== `origin/master`), working tree clean.
 Record dir: `feature-research/deploy-personal/`. Previous record:
 `feature-research/green-and-push/progress.md` (row B of its MVP table is the

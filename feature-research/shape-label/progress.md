@@ -44,7 +44,7 @@ shell are unchanged.
 | selftest, Northwind server-only | ok, 97 q | ok, 97 q, bank byte-identical |
 | selftest, `repoA` / `repoB` / `repoC` / `repoE` | ok, 213 / 107 / 2 / 56 q | ok, same counts, banks byte-identical |
 | selftest, `repoD` | ok, 132 q | ok, 132 q; 4 prompts changed (3 duplicated names) |
-| selftest, `repoAClient` | exit 1, 5 findings / 88 q | exit 1, **exactly 1** finding (the pre-existing graded-wrong `not-a-member`); all 4 prompt-ambiguity findings gone; 16 prompts changed (8 duplicated names) |
+| selftest, `optionalLocalReactClient` | exit 1, 5 findings / 88 q | exit 1, **exactly 1** finding (the pre-existing graded-wrong `not-a-member`); all 4 prompt-ambiguity findings gone; 16 prompts changed (8 duplicated names) |
 | bank ids, all roots | — | identical before/after |
 | bank non-prompt fields, all roots | — | identical (`jq 'map(del(.prompt))'`) |
 | changed prompts | — | only on the four duplicated-name roots; every changed prompt's `(<file>)` is the file in its own id |
@@ -55,7 +55,7 @@ shell are unchanged.
 
 Measured duplicated shape names per root (the spec's "≥18 / ≥39" were
 stale): fixture 1, Northwind full-stack 9, Northwind server-only 0,
-`repoA` 0, `repoB` 0, `repoC` 0, `repoD` 3, `repoE` 0, `repoAClient` 8.
+`repoA` 0, `repoB` 0, `repoC` 0, `repoD` 3, `repoE` 0, `optionalLocalReactClient` 8.
 
 ---
 
@@ -63,7 +63,7 @@ stale): fixture 1, Northwind full-stack 9, Northwind server-only 0,
 
 1. **Plan critique**: one blocking (step 0 demanded a clean tree while the
    plan file itself was untracked). Twelve non-blocking, all folded in:
-   stale corpus counts replaced with measured ones; the `repoAClient`
+   stale corpus counts replaced with measured ones; the `optionalLocalReactClient`
    residual named so the build would not stop on it; the unit test moved
    to root `test/` so typecheck covers it; `MINI_EFCORE` (0 shapes) ruled
    out for the all-unique case; D-C-2's justification corrected; the
@@ -148,7 +148,7 @@ Full text in `plan.md`. The ones later phases must not undo:
   6-letter dictionary word; classify its hits by the dictionary check and
   the 42-file precedent at `89448e7`, never by quoting it.
 - Carried forward, unchanged by this phase:
-  - **`repoAClient` exits 1 on selftest** with one `not-a-member` question
+  - **`optionalLocalReactClient` exits 1 on selftest** with one `not-a-member` question
     whose reference answer grades wrong (pre-existing, a wrong reference
     answer, not ambiguity). Different class; not yet planned.
   - **Drift-site ids** (`ds.drift.*.${entity.name}.${shape.name}`, no file)

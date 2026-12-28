@@ -14,9 +14,9 @@ import { MINI_FULLSTACK_REACT } from "./fixtures.js";
  * `bank.ts` registration would leave such a test green. This case is the only
  * thing in the suite that fails when the registration goes.
  *
- * The corpus repo that also exercises this generator is gitignored, so on a
- * machine without it — and under the standing `PSQ_NO_CORPUS=1` gate — this
- * file is the generator's entire coverage.
+ * Any optional local checkout that also exercises this generator is gitignored,
+ * so on a machine without it — and under the standing `PSQ_NO_CORPUS=1` gate —
+ * this file is the generator's entire coverage.
  */
 
 const g = extractNode(MINI_FULLSTACK_REACT);

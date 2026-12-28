@@ -69,7 +69,7 @@ export const MINI_NODE = resolve(here, "fixtures/mini-node");
 
 /**
  * A Node repo with both halves: an express server and an HTTP-calling client.
- * No corpus repo has both, so this fixture is the only gate on the client-call
+ * The committed fixtures are the hermetic gate on the client-call
  * reader and its route matching (M5a).
  */
 export const MINI_FULLSTACK = resolve(here, "fixtures/mini-fullstack");
@@ -135,7 +135,7 @@ export const MINI_REACT = resolve(here, "fixtures/mini-react");
  * The per-component call counts are 3 / 2 / 2 / 1 (admin/Panel, admin/Card,
  * shop/Card, shop/Panel), a strictly unique top: this is also the only
  * hermetic input on which `@psq/quiz`'s `client.busiest` generator fires, the
- * corpus repo that exercises it being gitignored.
+ * optional local checkout that exercises it being gitignored.
  *
  * Carries NO tsconfig and uses relative imports only, on purpose: the three
  * fixtures whose client TS uses `@/` aliases are excluded from the root
@@ -184,13 +184,13 @@ export const MINI_ALIAS_TARGETS = resolve(here, "fixtures/mini-alias-targets");
 export const NOT_A_PROJECT = resolve(here, "fixtures/not-a-project");
 
 /**
- * Real repos on the developer's machine, used to validate extraction against
- * ground truth psq did not produce (an EF migration snapshot, a live schema).
- * They are private and not part of this repo, so both the paths and the
- * ground-truth expectations live in a gitignored `test/corpus.local.json`
- * (shape documented by `test/corpus.local.example.json`). Corpus tests skip
- * when the config or a repo is absent rather than failing for a reason
- * unrelated to the code.
+ * Optional local checkouts on the developer's machine, used to validate
+ * extraction against ground truth psq did not produce (an EF migration
+ * snapshot, a live schema). They are not part of this repo, so both the paths
+ * and the ground-truth expectations live in a gitignored
+ * `test/corpus.local.json` (shape documented by
+ * `test/corpus.local.example.json`). Those tests skip when the config or a
+ * checkout is absent rather than failing for a reason unrelated to the code.
  */
 export type CorpusKey = "repoA" | "repoAClient" | "repoB" | "repoC" | "repoD" | "repoE";
 
@@ -205,7 +205,7 @@ export interface CorpusRepo {
    *  stale pin. */
   ddl?: string;
   /** Ground-truth expectations, grouped by the test file that consumes them.
-   *  Data, not code: no name from a private repo may appear in a committed
+   *  Data, not code: no name from a local checkout may appear in a committed
    *  test. */
   expect: {
     node?: CorpusNodeExpect;
@@ -343,9 +343,9 @@ export function corpusRepo(key: CorpusKey): CorpusRepo | null {
   return repo;
 }
 
-/** Absolute path of a corpus repo's pinned DDL file. */
+/** Absolute path of an optional local checkout's pinned DDL file. */
 export function corpusDdl(repo: CorpusRepo): string {
-  if (!repo.ddl) throw new Error(`corpus repo at ${repo.path} pins no DDL file`);
+  if (!repo.ddl) throw new Error(`local checkout at ${repo.path} pins no DDL file`);
   return resolve(repo.path, repo.ddl);
 }
 

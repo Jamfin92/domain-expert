@@ -11,7 +11,7 @@
 3. Remove `ctx.defaultRepo` (index.ts, tools.ts, tests). Behaviour unchanged: a
    single open repo may still be omitted (resolveRepo already does this).
 4. Audit records the join key (file+type+method, stricter than type+method) and
-   that both agreed on the reviewed .NET corpus repo (stated as repoA-style, no names).
+   that both agreed on the reviewed .NET optional local checkout (stated as repoA-style, no names).
 5. Tests for the areas cap (districts, members) and per-route flowEntities cap.
 
 ## Files touched

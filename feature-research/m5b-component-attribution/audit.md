@@ -86,9 +86,9 @@ wrong" section is at the end.
 - `README.md`
 
 **Modified, gitignored (never committed)**
-- `test/corpus.local.json` — `repoAClient` entry with hand-verified `componentChains`
+- `test/corpus.local.json` — `optionalLocalReactClient` entry with hand-verified `componentChains`
 
-Nothing was committed. No name from the private repo appears in any committed
+Nothing was committed. No name from the local checkout appears in any committed
 file (re-grepped after the fix round).
 
 ---
@@ -232,14 +232,14 @@ warn-and-drop collision.
   methods; `/api/store/a` and `/api/store/b` → `[]` even though StorePanel
   references the variable) and `MutatingPanel` (a fetch inside a two-member
   options object owned by the component → `[MutatingPanel]` — the committed
-  regression guard for the corpus feedback-card attribution). Plus the
+  regression guard for the local-client card attribution). Plus the
   constructor pin: `RefreshScheduler` gains `constructor() { fetch("/api/ctor") }`
   with `SchedulerPanel` doing `new RefreshScheduler()`, and `/api/ctor` → `[]`.
 - `test/mini-react.test.ts`: exhaustive `toEqual` over warnings (now two:
   dropped reference + collision), components and calls, with ABSENT-on-purpose
   comments; plus the tiebreak describe.
 - `packages/extract/test/node.test.ts`: the `componentChains` test is
-  `it.skipIf(!repoAClient?.expect.node?.componentChains)` so a corpus entry
+  `it.skipIf(!optionalLocalReactClient?.expect.node?.componentChains)` so a corpus entry
   without the pin skips instead of throwing mid-run (fix 7).
 - README: M5b row is "component attribution (done), route↔table link (next) —
   in progress", and the Next item is numbered "M5b (rest)" (fix 10).
@@ -346,9 +346,9 @@ the lockstep the original deviation claimed.
 
 ### Part 1 gate (from round 1, unchanged)
 
-Against the real client, the chosen project is `tsconfig.app.json` (222
-files); `countyService` → VariableDeclaration and `getCounties` →
-MethodDeclaration in `src/services/county.service.ts`.
+Against the optional local React client, the chosen project is the app
+tsconfig; a service object resolves as a variable declaration and its method
+resolves as a method declaration in that service module.
 
 ---
 
@@ -375,32 +375,28 @@ in-root files, so the warning still fires and is still accurate.
 - Depth distribution: 21 components at depth 1, 72 at depth 2, 30 at depth 3;
   the cap never truncated.
 - Worked examples (hand-verified in source, unchanged):
-  - direct-in-component: `feedback-card.tsx:56` → `FeedbackCard`.
-  - 2-hop: `demo-seed.ts:108..177` (`seedRenewalStage`) → `DemoLauncherPage`
-    via `demo-launcher-page.tsx:26`. **Known fact #1 correct.**
-  - 3-hop: `county.service.ts:6` → RegisterPage / CountySelectPage /
-    WelcomePage / ProfileForm via the bare `queryFn: countyService.getCounties`
-    in `use-counties.ts:7`.
-  - 4-hop: `application.service.ts:24` → the 11 wizards at depth 3, via
-    `useCreateApplication` (`use-applications.ts`) ←
-    `useApplicationWizard` (`_shared/use-application-wizard.ts:45`) ← each
-    wizard `index.tsx`.
-  - provider: `auth.service.ts:10/15/27` → `AuthProvider` in
-    `features/auth/auth-context.tsx`; consumers absent (the swallow).
-    **Known fact #2 correct.**
+  - direct-in-component: a call written inside a card component attributes
+    to that component.
+  - 2-hop: a seed helper's calls attribute to the launcher page that invokes
+    it. **Known fact #1 correct.**
+  - 3-hop: a lookup service method attributes to the pages that consume the
+    hook wrapping that method.
+  - 4-hop: a create-application service method attributes to the wizard
+    pages, via the create hook, then the shared wizard hook, then each
+    wizard page.
+  - provider: auth service calls attribute to the auth provider; consumers
+    absent (the swallow). **Known fact #2 correct.**
 - Every empty result, explained (all re-verified):
-  1. `src/lib/axios.ts:28` — module-scope interceptor callback.
-     **Known fact #3 correct — genuinely unattributed.**
-  2. `application.service.ts:17` — only referenced by `useApplication`, which
-     no file uses. Dead hook.
-  3. `application.service.ts:47` — zero references. Dead code.
-  4. `auth.service.ts:20` — zero references (the interceptor calls raw
-     axios). Dead code.
-  5. `county.service.ts:26` — zero references. Dead code.
-  6. `user.service.ts:17` — zero references. Dead code.
-- Largest list: 12 (`/applications/*/pdf` via `openPdfInNewTab`): 11 wizards
-  through the shared wizard hook + `ApplicationListPage` calling directly.
-  Plausible and hand-confirmed.
+  1. A module-scope HTTP interceptor callback. **Known fact #3 correct —
+     genuinely unattributed.**
+  2. A service method referenced only by an unused hook. Dead hook.
+  3. A service method with zero references. Dead code.
+  4. An auth helper with zero references (the interceptor calls the HTTP
+     client directly). Dead code.
+  5. A lookup helper with zero references. Dead code.
+  6. A user helper with zero references. Dead code.
+- Largest list: 12 consumers of one PDF-open call, through a shared wizard
+  hook plus one list page calling directly. Plausible and hand-confirmed.
 
 ---
 
@@ -518,7 +514,7 @@ SIBLING-BEARING):
 | Container | Disposition |
 |---|---|
 | Object literal inside a factory call / factory arrow return / IIFE; array of handler objects — ≥2 named members or ≥2 elements | **sibling-bearing rule** (round 4): a NON-COMPONENT owner is refused, call `[]`; pinned by `store.ts` (`/api/store/a`, `/api/store/b` → `[]` with `StorePanel` referencing the variable) |
-| The same shapes with a COMPONENT owner (a fetch in a component's `useMutation({ mutationFn, ... })` options object) | attributed to the component — its genuine owner, BFS stops immediately, no fan-out exists; pinned by `MutatingPanel` (`/api/mutate` → `[MutatingPanel]`), the regression guard for the corpus's feedback-card attribution |
+| The same shapes with a COMPONENT owner (a fetch in a component's `useMutation({ mutationFn, ... })` options object) | attributed to the component — its genuine owner, BFS stops immediately, no fan-out exists; pinned by `MutatingPanel` (`/api/mutate` → `[MutatingPanel]`), the regression guard for the local-client card attribution |
 | Single-member anonymous containers (`forwardRef(cb)`, `mk({ only(){...} })`) | attributed to the enclosing definition — a DECISION, stated in the terms that are true: accepted because there are NO SIBLINGS to fan across, not because every referrer provably reaches the call (a `typeof solo` referrer is still counted an owner; probed by the reviewer). Catalogued on the schema in these terms |
 | Class heritage / decorator expressions (`class A extends mixin({...})`, `@dec({...})`) | children of the ClassDeclaration, not of a member: when the embedded container is sibling-bearing the round-4 rule refuses the class as owner (falls out of the same walk); a SINGLE-member container there still attributes to the class — same single-purpose argument as forwardRef, catalogued |
 | Namespaces (`ModuleDeclaration`) and `export =` | safe by position (probed by the reviewer: a call in a namespace function → `[]` — namespace statements are not SourceFile statements, so nothing inside is indexed and nothing outer exists to spill to), but everything inside a namespace is INVISIBLE to attribution — now catalogued on the schema |

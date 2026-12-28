@@ -24,8 +24,8 @@ read.
 Measured against the real repo:
 
 ```
-countyService -> Alias, getAliasedSymbol() -> NODECL   (module unresolved)
-getCounties   -> getSymbolAtLocation() === undefined   (receiver is error type)
+serviceObject -> Alias, getAliasedSymbol() -> NODECL   (module unresolved)
+serviceMethod -> getSymbolAtLocation() === undefined   (receiver is error type)
 ```
 
 Under `tsconfig.app.json` both resolve.
@@ -268,21 +268,20 @@ were caught by falsification against real repos on disk.
    source, reported in `audit.md`: one of each deviation shape, and an
    explanation for **every** `[]`. An unexplained `[]` is a defect, not a
    limitation. Three facts are already known and must come out right —
-   `demo-seed.ts`'s calls attribute to `DemoLauncherPage` (via
-   `demo-launcher-page.tsx:26`), *not* to nothing; the auth calls attribute to
-   the provider; `src/lib/axios.ts`'s module-scope interceptor is the genuinely
-   unattributed site.
+   a seed helper's calls attribute to the launcher page that invokes it,
+   *not* to nothing; the auth calls attribute to the provider; a module-scope
+   HTTP interceptor is the genuinely unattributed site.
 3. Hunt the M5a mode explicitly: **where does this produce a confident answer
    instead of a skip?** Every fall-through justified in `audit.md`.
 
 **No private name in a committed file.** `test/fixtures.ts` documents the rule on
-`CorpusRepo.expect`: *"Data, not code: no name from a private repo may appear in
-a committed test."* Add `repoAClient` to the `CorpusKey` union and a
+`CorpusRepo.expect`: *"Data, not code: no name from a local checkout may appear in
+a committed test."* Add `optionalLocalReactClient` to the `CorpusKey` union and a
 `componentChains?: { file: string; line: number; components: string[] }[]` to
 `CorpusNodeExpect`; real values live only in the gitignored `corpus.local.json`.
 
 **User action:** the corpus test skips silently until
-`"repoAClient": { "path": "<repoA path>/client", ... }`
+`"optionalLocalReactClient": { "path": "<repoA path>/client", ... }`
 is added by hand to `test/corpus.local.json`. Per standing note, a dropped test
 count is the only signal.
 
@@ -308,9 +307,9 @@ PATH: `export PATH="$HOME/.local/share/fnm/node-versions/v24.19.0/installation/b
 - `packages/extract/src/dotnet.ts:293` and `:614` — `components: []`
 - `packages/graph/test/layout3d.test.ts:49` — `components: []`
 - `test/mini-fullstack.test.ts` — `components: []` on every call
-- `test/fixtures.ts` — `CorpusKey` += `repoAClient`; `CorpusNodeExpect` +=
+- `test/fixtures.ts` — `CorpusKey` += `optionalLocalReactClient`; `CorpusNodeExpect` +=
   `componentChains?`
-- `packages/extract/test/node.test.ts` — `[corpus]` describe for `repoAClient`
+- `packages/extract/test/node.test.ts` — `[corpus]` describe for `optionalLocalReactClient`
 - `README.md` — M5b row
 
 **`pnpm typecheck` will fail without the exclude.** Root `tsconfig.json:3-13` has

@@ -288,7 +288,7 @@ longer skips whole.
 **3 consecutive runs, all `236 passed`, zero failures.**
 
 The baseline failure was exactly the one the plan names:
-`packages/extract/test/node.test.ts:79`, corpus repo D's route list, expecting 2
+`packages/extract/test/node.test.ts:79`, optional local inline-DDL checkout's route list, expecting 2
 and receiving 9. It is fixed by item 6, not by masking.
 
 ### Gate 4 — the primary-ctor fixture, as a committed regression test
@@ -347,11 +347,11 @@ also asserts `g.shapes.find(s => s.name === "WidgetDto") === undefined` — that
 the point: the type really does drop out of the graph, and now it drops out
 *loudly*.
 
-Neither new warning fires on any pre-existing fixture or on any corpus repo:
+Neither new warning fires on any pre-existing fixture or on any optional local checkout:
 Gates 2 and 3 are green with every existing `expect(g.warnings).toEqual([])`
 assertion untouched, and the Northwind measurement below reports 0 warnings.
 
-### Gate 6 — end-to-end on `~/Developer/northwind-fullstack/server`
+### Gate 6 — end-to-end on `northwind-fullstack/server`
 
 Measured with `extractDotnet` directly. Re-confirmed after the post-review round,
 unchanged:
@@ -445,7 +445,7 @@ The plan's decision was option (a): psq is right, the recorded expectation is
 stale, so update `test/corpus.local.json`. **I verified this independently before
 editing and did not copy any value from the plan.** The plan deliberately does
 not list the nine, and this audit does not either — it is committed to a public
-repository and `test/fixtures.ts:63-64` forbids a private repo's names appearing
+repository and `test/fixtures.ts:63-64` forbids a local checkout's names appearing
 in a committed file. No repo D path, file name or route string appears anywhere
 in this document.
 
@@ -491,7 +491,7 @@ confirms the file is ignored (`.gitignore:10`), so it will not appear in the dif
    one real coverage gap in the first round; it is gone.
 
 3. **The Identity false positive is still not covered by a new test.** It is
-   covered incidentally by corpus repo A, which is Identity-derived, contributes
+   covered incidentally by optional local EF checkout, which is Identity-derived, contributes
    `User` with no DbSet, and stays warning-free under the full suite (Gate 3
    green). That is real coverage but it is corpus-gated, so it does not run on a
    clean checkout or under `PSQ_NO_CORPUS=1`. Note the sharper reason this now
@@ -514,7 +514,7 @@ confirms the file is ignored (`.gitignore:10`), so it will not appear in the dif
 It is a `warnings` entry, and `CLAUDE.md` rule 3 says a new warning should be
 treated as a bug. Reporting the gap rather than truncating silently is the
 intended behavior, but it means a repo that read as clean before may now report
-warnings. It fires on none of this repo's fixtures and none of the corpus repos
+warnings. It fires on none of this repo's fixtures and none of the optional local checkouts
 today.
 
 ### 2. `>>` is a wider family than first recorded — and it can eat a whole DbContext

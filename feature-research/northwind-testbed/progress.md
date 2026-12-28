@@ -21,7 +21,7 @@ bottom.
 
 ## What shipped
 
-New repo: `~/Developer/northwind-fullstack`, a clone of
+New repo: `northwind-fullstack`, a clone of
 `vite-react-webapi-template` @ `template-refresh` `95855ff` with full history.
 Now public at **https://github.com/Jamfin92/northwind-fullstack**.
 
@@ -168,7 +168,7 @@ default branch `main`. Both branches pushed; remote SHAs verified equal to local
 A full secret scan ran over **all 165 blobs reachable from both branches**, not
 just the working tree, because a push publishes every reachable object.
 **No credentials, keys, certs, `.env` files, publish profiles, private registries,
-or private-work references anywhere in history.** Zero hits for `domain-expert`,
+or local-work references anywhere in history.** Zero hits for `domain-expert`,
 this project, its corpus, its local tooling, or any machine/Tailscale name. The connection string
 is `Data Source=northwind.db` — a relative SQLite path, not a secret. Screenshots
 are template UI only: no browser chrome, no PNG text chunks.

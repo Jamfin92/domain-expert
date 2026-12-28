@@ -1,6 +1,6 @@
 # Phase B2b, PART 1 — implementer audit
 
-Repo `~/Developer/northwind-fullstack`, branch `b2-northwind-client`.
+Repo `northwind-fullstack`, branch `b2-northwind-client`.
 Base `08f7e51` → one commit **`18d5d61`**. Not pushed, not tagged, `main` untouched.
 Part 2 not started.
 
@@ -141,7 +141,7 @@ All from a clean tree, at `18d5d61`.
 ```
   Determining projects to restore...
   All projects are up-to-date for restore.
-  Server -> ~/Developer/northwind-fullstack/server/bin/Debug/net10.0/Server.dll
+  Server -> northwind-fullstack/server/bin/Debug/net10.0/Server.dll
 
 Build succeeded.
     0 Warning(s)

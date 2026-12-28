@@ -29,7 +29,7 @@ a non-context type was completely silent, and a type that fell below
 The roadmap's stated end-state for this phase: *a DbSet-less context warns instead
 of returning silence.*
 
-### Measured, on `~/Developer/northwind-fullstack/server`
+### Measured, on `northwind-fullstack/server`
 
 | | before | after |
 |---|---|---|
@@ -56,7 +56,7 @@ all verified in review:
 - fires for **the single context selected at `dotnet.ts:301`**, not a loop over
   `contexts`.
 
-**D-2. Do not re-pin the corpus repo-D route expectation when it goes stale.**
+**D-2. Do not re-pin the optional local inline-DDL checkout route expectation when it goes stale.**
 It was re-verified and updated during this phase (all routes traced to production
 source with `file:line`), was green, and went stale again the same day when that
 repo took four more commits. Re-pinning is churn. The durable fix is to split the

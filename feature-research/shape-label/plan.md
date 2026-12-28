@@ -34,7 +34,7 @@ spellings), and selftest reads the pair as a contradiction:
 | Northwind full-stack root | exit 1 — `2 finding(s) across 113 questions`, both `field-collection`, prompt `"Which field of OrderDto holds many values rather than one?"`, answers `details \| Details` |
 | Northwind server-only root | exit 0 — `selftest ok — 97 questions` (from the 1b-i record) |
 
-The 1b-ii spec's corpus numbers (`repoAClient` ≥18 duplicated shape names,
+The 1b-ii spec's corpus numbers (`optionalLocalReactClient` ≥18 duplicated shape names,
 `repoD` ≥39) are **stale**. Measured 2026-09-05 at `37960f2` with the same
 `extract()` the CLI uses (plan critique; step 1 re-measures, one root per
 process):
@@ -42,18 +42,18 @@ process):
 | Root | Duplicated shape names | `selftest` today |
 |---|---|---|
 | fixture `mini-fullstack-csharp` | 1 (`ProductDto`) | exit 1, 2 findings / 16 q |
-| Northwind full-stack (`~/Developer/northwind-fullstack`) | 9 | exit 1, 2 findings / 113 q |
+| Northwind full-stack (`northwind-fullstack`) | 9 | exit 1, 2 findings / 113 q |
 | Northwind server-only (`…/northwind-fullstack/server`) | 0 | ok, 97 q |
 | `repoA` | 0 | ok, 213 q |
 | `repoB` | 0 | ok, 107 q |
 | `repoC` | 0 | ok, 2 q |
 | `repoD` | 3 | ok, 132 q |
 | `repoE` | 0 | ok, 56 q |
-| `repoAClient` | 8 (worst repeated 10×) | exit 1, **5** findings / 88 q: 4 prompt-ambiguity (2 `field-collection`, 2 `not-a-member`, all at the five sites) **+ 1 `not-a-member` "reference answer is graded wrong"** that this phase does not touch |
+| `optionalLocalReactClient` | 8 (worst repeated 10×) | exit 1, **5** findings / 88 q: 4 prompt-ambiguity (2 `field-collection`, 2 `not-a-member`, all at the five sites) **+ 1 `not-a-member` "reference answer is graded wrong"** that this phase does not touch |
 
 So the prompt diff is non-empty on exactly four roots (fixture, Northwind
-full-stack, `repoD`, `repoAClient`) and the bank must be byte-identical on
-the other five. **`repoAClient` still exits 1 after this phase** (the
+full-stack, `repoD`, `optionalLocalReactClient`) and the bank must be byte-identical on
+the other five. **`optionalLocalReactClient` still exits 1 after this phase** (the
 graded-wrong finding, a different class — D-C-7); everything else exits 0.
 A measured count that differs from this table is not a regression by itself
 — record it and continue; the gates in step 5 decide.
@@ -194,10 +194,10 @@ server serves from disk, and this change cannot reach the e2e fixtures.
      `225 passed | 58 skipped (283)`. `pnpm test` → expect `283 passed`.
    - For each of the nine roots R in the table under "The defect": the
      fixture (`test/fixtures/mini-fullstack-csharp`),
-     `~/Developer/northwind-fullstack`, `~/Developer/northwind-fullstack/server`
+     `northwind-fullstack`, `northwind-fullstack/server`
      (the server-only root, as in `../complexity-facts/progress-1b.md:112`),
      and the 6 `path` entries in `test/corpus.local.json` (refer to them
-     **only** by their keys `repoA`…`repoE`, `repoAClient` — never the path or
+     **only** by their keys `repoA`…`repoE`, `optionalLocalReactClient` — never the path or
      basename):
      - `pnpm selftest --repo R` → record exit code, the summary line, and
        for each finding its generator + id (ids are repo-relative — still
@@ -229,7 +229,7 @@ server serves from disk, and this change cannot reach the e2e fixtures.
    - `pnpm selftest --repo R` for every root in step 1: **exit 0 on the
      fixture and both Northwind roots (required)**; exit 0 on `repoA`,
      `repoB`, `repoC`, `repoD`, `repoE` (they are ok today and must stay
-     ok); **`repoAClient`: exit 1 with exactly one finding**, the
+     ok); **`optionalLocalReactClient`: exit 1 with exactly one finding**, the
      `not-a-member` "reference answer is graded wrong" one from the
      baseline — its four prompt-ambiguity findings must be gone. Any
      remaining finding whose problem is `prompt has N different reference
@@ -248,7 +248,7 @@ server serves from disk, and this change cannot reach the e2e fixtures.
        Report `changed / total` per root.
      - **positive control:** non-empty prompt diff on exactly the four
        roots with duplicated names — fixture (≥2 changed), Northwind
-       full-stack (≥2), `repoD`, `repoAClient` (≥4).
+       full-stack (≥2), `repoD`, `optionalLocalReactClient` (≥4).
      - **byte-identical control:** `diff -r before/<key> after/<key>` is
        empty (exit 0) on the five roots with 0 duplicated names: Northwind
        server-only, `repoA`, `repoB`, `repoC`, `repoE`. Name each.
@@ -289,7 +289,7 @@ server serves from disk, and this change cannot reach the e2e fixtures.
 | selftest, Northwind server-only | exit 0, 97 q | exit 0, 97 q, bank byte-identical |
 | selftest, `repoA`/`repoB`/`repoC`/`repoE` | ok (213 / 107 / 2 / 56 q) | ok, same counts, banks byte-identical |
 | selftest, `repoD` | ok, 132 q | ok, 132 q; prompts changed for its 3 duplicated names |
-| selftest, `repoAClient` | exit 1, 5 findings / 88 q | exit 1, **exactly 1** finding (graded-wrong `not-a-member`), 88 q |
+| selftest, `optionalLocalReactClient` | exit 1, 5 findings / 88 q | exit 1, **exactly 1** finding (graded-wrong `not-a-member`), 88 q |
 | bank ids, every root | — | identical before/after |
 | bank prompts, every root | — | changed only where the name is duplicated (4 roots), empty diff on the other 5 |
 | corpus sweep | control N/N on the corpus file | 0 elsewhere |
@@ -327,7 +327,7 @@ server serves from disk, and this change cannot reach the e2e fixtures.
   measurable gain.
 - **D-C-7 Trust boundary.** Full-stack banks become formally trusted (rule 5
   of the 1b-i record) only when selftest passes on the fixture **and**
-  Northwind. The six corpora are measured and recorded; `repoAClient`'s one
+  Northwind. The six corpora are measured and recorded; `optionalLocalReactClient`'s one
   remaining `not-a-member` graded-wrong finding is a different class (a
   wrong reference answer, not an ambiguous prompt), stays, and does not
   block this phase — it is recorded in `progress.md` as a carried item.
@@ -357,7 +357,7 @@ server serves from disk, and this change cannot reach the e2e fixtures.
 - `selftest.ts` keying on raw text, and its `answersByPrompt` not using
   `normalize()`.
 - `rationale` / `subjects` labelling.
-- `repoAClient`'s `not-a-member` "reference answer is graded wrong" finding
+- `optionalLocalReactClient`'s `not-a-member` "reference answer is graded wrong" finding
   (a wrong reference answer; pre-existing; different class).
 - `packages/*/test/**` sitting outside every tsconfig project (pre-existing;
   this phase sidesteps it by placing its test under root `test/`).

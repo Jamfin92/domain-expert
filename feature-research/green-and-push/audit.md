@@ -149,9 +149,9 @@ which records the RED/GREEN run.
 
 ## A3 — pre-push leak sweep: **BLOCKING HIT**
 
-Term list (36 terms, scratchpad only, never committed): every corpus repo
+Term list (36 terms, scratchpad only, never committed): every optional local checkout
 absolute path and every non-generic path segment from `test/corpus.local.json`,
-plus every non-hidden sibling directory name under `~/Developer` except
+plus every non-hidden sibling directory name under `a local projects directory` except
 `domain-expert` and obviously generic names. Case-insensitive `grep -E`.
 
 **Positive control, run first:** the term list against `test/corpus.local.json`
@@ -167,7 +167,7 @@ means clean rather than broken.
 
 Five distinct terms hit. Classified by origin, without naming any of them:
 
-**Class 1 — terms that come from `test/corpus.local.json` (private corpus repo
+**Class 1 — terms that come from `test/corpus.local.json` (optional local checkout
 path / directory names). These are the real leak.** Three committed files in
 the unpushed range carry them:
 
@@ -177,9 +177,9 @@ the unpushed range carry them:
 - `feature-research/m5b-component-attribution/audit.md`
 - `feature-research/m5b-component-attribution/roadmap.md`
 
-**Class 2 — terms that are sibling directory names under `~/Developer` but do
+**Class 2 — terms that are sibling directory names under `a local projects directory` but do
 NOT appear in `test/corpus.local.json`** (other local projects of James's, not
-corpus repos). Two such terms, across 22 committed files under
+optional local checkouts). Two such terms, across 22 committed files under
 `feature-research/complexity-facts/`, `feature-research/northwind-testbed/`,
 `feature-research/template-refresh/` and `feature-research/m5b-component-attribution/`.
 One of them is referenced deliberately and repeatedly as a measurement target in
@@ -193,9 +193,9 @@ is the approved plan's own Deploy-phase wording, naming local project
 namespaces only to say the new LaunchAgent label must NOT collide with them.
 
 **Correction (review fix).** This audit originally classified those two lines
-as Class 2 (sibling directory names, not corpus repos) and left them in place.
+as Class 2 (sibling directory names, not optional local checkouts) and left them in place.
 That classification was wrong. The label prefix the line said the new
-LaunchAgent must not collide with is **the basename of corpus repo D's path in
+LaunchAgent must not collide with is **the basename of optional local inline-DDL checkout's path in
 `test/corpus.local.json`** — Class 1, the same class as the committed hits, and
 easy to miss because the word is also an ordinary English word. The port note
 on the same row named two further local services beside their ports. Both
@@ -249,7 +249,7 @@ state (verified with `cmp` against a scratchpad backup).
 
 **Blocking 1 — Deploy row reworded (both records, identically).** The MVP
 estimate table's Deploy row named a launchd label prefix that is also a private
-corpus repo basename, and named two other local services beside their ports.
+optional local checkout basename, and named two other local services beside their ports.
 Both clauses are now generalised: the LaunchAgent is described as
 `com.psq.server`, a label prefix no other service on this Mac uses, and the
 port note reads that 9450 and 9444 are taken by two existing tailnet services.
@@ -263,7 +263,7 @@ longer claims the sweep found 0 hits in the new records; it states that each
 record carried one Class 1 line at first writing, that the reviewer found it,
 and that it is now reworded. The classification paragraph in this audit, which
 called those lines Class 2, now carries a correction naming the true class
-(Class 1: the basename of corpus repo D's path) and marking it resolved.
+(Class 1: the basename of optional local inline-DDL checkout's path) and marking it resolved.
 
 **Non-blocking 1 — negative control for the cascade floor.** The floor
 assertion at `packages/extract/test/dotnet.test.ts:135` had never been shown to
@@ -307,7 +307,7 @@ trusted.
 
 **Method.** `git filter-branch --tree-filter` over `origin/master..HEAD`, the
 filter restricted to `feature-research/m5b-component-attribution/*.md`. Each
-private corpus repo basename was replaced (case-insensitive, word-bounded) with
+optional local checkout basename was replaced (case-insensitive, word-bounded) with
 its `repoA`..`repoE` key, and each absolute corpus path with `<repoX path>`.
 The replacement map lived only in the session scratchpad and was never written
 into the repo or into these records.
@@ -373,7 +373,7 @@ cleanup" below.** Three local-only refs:
 `refs/original/refs/heads/m5b-component-attribution` (filter-branch's own), and
 `wip/backup-2026-09-01` — a working-tree snapshot taken before Phase 1, branched
 off the old HEAD: **3 commits beyond `origin/master`, 12 leaking lines in
-`git log -p`.** All three contain the private corpus names and the absolute
+`git log -p`.** All three contain the optional local checkouts names and the absolute
 corpus path in full. All three are local-only and exist nowhere on the remote.
 They were kept as the only rollback until the push of the rewritten branch was
 verified, and all three were deleted immediately after it — James approved

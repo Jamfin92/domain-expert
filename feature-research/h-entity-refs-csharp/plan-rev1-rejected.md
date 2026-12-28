@@ -315,7 +315,7 @@ Numbers, produced by running, never asserted from this plan:
    pulled out of this phase.
 4. The G17 `KEYWORDS` case-sensitivity measurement.
 5. Suite counts at every step. Baseline **421 passed / 363+58 skipped**.
-   **A skipped count below 58 means the private corpus config vanished** —
+   **A skipped count below 58 means the optional local-checkout config vanished** —
    stop, do not "fix" the number.
 6. Extraction wall-clock on repoA before and after (the walker touches every
    method in 109 files).

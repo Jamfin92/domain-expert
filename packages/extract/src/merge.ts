@@ -42,8 +42,8 @@ const SKIP = new Set([
  *
  * The alternative — teaching `programFor` to discover a nested tsconfig —
  * was rejected. It would change extraction for every single-stack repo with
- * no root config (a corpus repo is exactly that shape, four nested projects,
- * with pinned expectations). Confining root selection to the full-stack path
+ * no root config (a solution with nested projects and no root tsconfig is
+ * exactly that shape). Confining root selection to the full-stack path
  * keeps every single-stack extraction byte-identical. That is a choice, not
  * an oversight.
  *

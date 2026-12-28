@@ -25,7 +25,7 @@ next phases; each of those gets its own plan in its own context window.
 | README test counts | already say 204 / 262, correct |
 
 **The e2e premise is stale.** There are no e2e failures to fix. What is red is
-the corpus-backed suite, and only because a private corpus repo (repo-D) gained
+the corpus-backed suite, and only because an optional local checkout (repoD) gained
 two tables on 2026-09-03 after its ground truth was pinned.
 
 Both failures are the defect class the last phase record predicted (progress-1b
@@ -116,9 +116,9 @@ The repo is public. The publish-scrub check is a documented manual grep, not a
 script, and its term list was deliberately never committed. Reconstruct it and
 run it over the unpushed range:
 
-1. Terms = every corpus repo directory basename and absolute path in
+1. Terms = every optional local checkout directory basename and absolute path in
    `test/corpus.local.json`, plus every sibling directory name under
-   `~/Developer` (the memory rule: sweep all siblings, not just the expected
+   `a local projects directory` (the memory rule: sweep all siblings, not just the expected
    ones). Keep the term list in the scratchpad only.
 2. `git diff origin/master..HEAD | grep -iE '<terms>'` over content, and
    `git log origin/master..HEAD --format=%B | grep -iE '<terms>'` over messages.
@@ -163,7 +163,7 @@ Not touched: any `src/`, any fixture, `tsconfig.json`, `README.md`.
 ### Verification (Phase A)
 
 ```
-export PATH=/Users/james/.local/share/fnm/node-versions/v24.19.0/installation/bin:$PATH
+export PATH=/home/you/.local/share/fnm/node-versions/v24.19.0/installation/bin:$PATH
 PSQ_NO_CORPUS=1 pnpm test      # 204 passed / 58 skipped, unchanged
 pnpm test                      # 0 failed
 pnpm typecheck

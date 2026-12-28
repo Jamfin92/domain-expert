@@ -49,6 +49,6 @@ filter, so plain `pnpm test` was run; corpus tests skip because
   (stated in the brief).
 - Flow join key: a route's handler is joined to entityRefs on file+type+method
   (`methodKey`), which is stricter than type+method. Both keys gave the same
-  result on the reviewed .NET corpus repo (repoA-style anonymised; see
+  result on the reviewed .NET optional local checkout (repoA-style anonymised; see
   feature-research/mcp-server-fixes-2/audit.md).
 - The areas-cap gap above is closed in mcp-server-fixes-2.

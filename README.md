@@ -66,7 +66,7 @@ Node 24 or later. No native build step.
 
 ```bash
 # extract the entity graph
-pnpm psq graph --repo ../some-csharp-app/server/src/Some.Api
+pnpm psq graph --repo test/fixtures/mini-efcore
 
 # write the graph and a mermaid diagram to disk
 pnpm psq graph --repo <path> --out .psq
@@ -323,10 +323,10 @@ modelling any of them.
 
 ### Nobody declares a foreign key
 
-Neither of the Node repos psq is measured against declares a single
-`FOREIGN KEY`. Relationships live in naming, so psq infers them — and marks
+A Node schema written as raw SQL often omits `FOREIGN KEY` entirely.
+Relationships then live in naming, so psq infers them — and marks
 every one `inferred`, draws it dashed, and never asks a delete-behavior question
-about it.
+about it. The committed `test/fixtures/mini-node` fixture is built that way.
 
 Two rules, in descending order of evidence. A column named `<table>_id` where a
 table of that name exists. And a column whose name is another table's sole
@@ -341,10 +341,9 @@ Both refuse more than they accept:
   under that key owns it and the other is an extension of it. An exact tie is
   not resolvable, and psq says that rather than picking.
 
-| Repo | Tables | Relations | Warnings |
+| Fixture | Tables | Relations | Warnings |
 |---|---|---|---|
-| corpus repo D (inline DDL) | 8 | 5 | 2, both naming the thing psq refused to guess |
-| corpus repo E (constant-bound DDL) | 5 | 3 | 0 |
+| `test/fixtures/mini-node` (inline and constant-bound DDL) | 4 | 2 | 0 |
 
 ## Drift
 
@@ -382,18 +381,18 @@ An entity is a class you can reach from a `DbSet<T>` or from an Identity base
 type argument. Every other class is ignored. That rule is what keeps DTOs,
 services, and stale duplicates out of the graph.
 
-Measured against corpus repo A, a private C# + React project:
+Measured against the committed `test/fixtures/mini-efcore` fixture:
 
 | Fact | Value |
 |---|---|
-| Entities | 17 |
-| Relations | 20 |
+| Entities | 5 |
+| Relations | 4 |
 | Warnings | 0 |
-| Questions generated | 191 across 18 generators |
+| Questions generated | 51 across 18 generators |
 
-Both numbers match `Migrations/AppDbContextModelSnapshot.cs`, which EF
-generates and psq never writes. The snapshot declares 17 domain entities and
-26 `HasForeignKey` calls; 6 of those belong to the Identity join tables.
+The fixture is a small school schema: `Student`, `Course`, `Department`,
+`Advisor`, and `Enrollment`. Extraction reads only classes reachable from a
+`DbSet<T>`, so the stale `Models/Student.cs` duplicate stays out of the graph.
 
 ### Constructs it handles
 
@@ -413,9 +412,9 @@ generates and psq never writes. The snapshot declares 17 domain entities and
 ### Why the parser is hand-written
 
 The prebuilt tree-sitter C# grammars on npm are built against tree-sitter 0.20.
-That grammar fails on corpus repo A's entity classes, which use
-`required` members and `= []`. The current grammar has no compatible prebuilt
-wasm, and the native binding needs node-gyp.
+That grammar fails on modern C# that uses `required` members and `= []`.
+The current grammar has no compatible prebuilt wasm, and the native binding
+needs node-gyp.
 
 psq needs a narrow, regular subset of C#. Getting the *literals* right is what
 matters, because a `;` or `{` inside a string must never look like structure.
@@ -431,10 +430,10 @@ one you are looking at:
 - `convention` — EF's default: `Cascade` for a required foreign key,
   `ClientSetNull` for an optional one
 
-Corpus repo A declares no `OnDelete` at all, so psq marks all 20 of its
-relations `convention` and **asks no delete-behavior questions about it**.
+`test/fixtures/mini-efcore` declares `OnDelete` on its `Enrollment`
+relations, so those become questions. Relations that omit `OnDelete` are
+marked `convention`, and psq **asks no delete-behavior questions about them**.
 A question must test the codebase, not an EF default.
-Corpus repo B declares seven, so those become questions.
 
 ## `psq selftest`
 
@@ -461,17 +460,16 @@ pnpm build       # typecheck, then the web and desktop bundles
 
 There is no linter. `tsc` under `strict` is the gate.
 
-The suite has two layers. Hermetic tests run against
-`test/fixtures/mini-efcore`, which lives in this repo. Corpus tests run against
-real private projects on the developer's machine and validate extraction
-against ground truth psq did not produce. Their paths and expected values live
-in a gitignored `test/corpus.local.json` (shape documented by
+The suite has two layers. Hermetic tests run against fixtures that live in
+this repo, including `test/fixtures/mini-efcore` and `test/fixtures/mini-node`.
+Optional extra local projects can be configured in a gitignored
+`test/corpus.local.json` (shape documented by
 `test/corpus.local.example.json`); to use your own repos, copy the example and
-fill it in. Corpus tests skip when the config or the projects are absent:
+fill it in. Those tests skip when the config or the projects are absent:
 
 ```bash
-PSQ_NO_CORPUS=1 pnpm test   # 204 tests, no external repo needed
-pnpm test                    # 262 tests
+PSQ_NO_CORPUS=1 pnpm test   # hermetic suite, no external repo needed
+pnpm test                    # same suite, plus optional local projects if configured
 ```
 
 `test/fixtures/mini-node` is the Node counterpart to `mini-efcore`, and is
@@ -506,7 +504,7 @@ reaches the page before it is submitted.
 
 It finds a Chromium wherever one exists — a Playwright cache, or a system
 install — and **skips cleanly when there is none**, the same contract the
-corpus tests use. Point `PSQ_E2E_BROWSER` at a binary to override.
+optional local-checkout tests use. Point `PSQ_E2E_BROWSER` at a binary to override.
 
 The suite caught a real bug on its first run: calling `setPointerCapture` on
 pointerdown retargets the derived click to the capturing element, so clicking

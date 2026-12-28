@@ -278,16 +278,16 @@ cases (assertions grew, the case count did not). The pre-review figure was
 | repoC | 0 | 2 | 0 |
 | repoD | 0 | 136 | 0 |
 | repoE | 0 | 56 | 0 |
-| repoAClient | **1** | 89 | **1** |
+| optionalLocalReactClient | **1** | 89 | **1** |
 | mini-fullstack-react | 0 | **3** (was 2) | 0 |
 
-`repoAClient`'s single finding is the pre-existing one the plan pins:
+`optionalLocalReactClient`'s single finding is the pre-existing one the plan pins:
 `not-a-member` … `reference answer is graded wrong (chose "X", answer is X)` —
 `grade.ts:52` reading a one-character choice as an option letter before the
 text branch at `:53`. Unrelated to this work, out of scope, **not fixed**.
 
 **That pin is seed-dependent, and the plan does not say so.** "Exactly 1
-finding on `repoAClient`" is a property of the CLI's *default* seed, not of the
+finding on `optionalLocalReactClient`" is a property of the CLI's *default* seed, not of the
 graph. `psq selftest` passes `seed = undefined` (`apps/cli/src/index.ts:81,96`),
 so generators fall back to `hashSeed(g.repo)`; at that seed the offending
 one-character choice is sampled into the `not-a-member` question and the
@@ -296,14 +296,14 @@ clean. Read the pin as "1 finding at the CLI default seed", never as a property
 of the repo. (Defect in plan §8.6, not in the build — see §5.)
 
 `client.busiest` is present on `mini-fullstack-react` (the bank went 2 → 3 and
-`psq questions` lists `most-calls 1`) and on `repoAClient` at **both** seeds
+`psq questions` lists `most-calls 1`) and on `optionalLocalReactClient` at **both** seeds
 (4 choices, 4 distinct after `normalize()`, so the new collision guard does not
 suppress it there), and on neither of the five .NET roots, which carry no
 components.
 
 ### The harness-vs-CLI divergence, now measured
 
-An ad-hoc harness written first reported `repoAClient` at **0** findings where
+An ad-hoc harness written first reported `optionalLocalReactClient` at **0** findings where
 the CLI reports 1. The pre-review audit attributed that to "an extraction-path
 difference, not a grading one" and labelled it unexplained. **That clause was
 itself an inference, and it was false.** Measured (aggregates only):
@@ -336,7 +336,7 @@ The server always seeds 1337 (`apps/server/src/workspace.ts:137-139`,
 (`apps/cli/src/index.ts:81,96`). The two therefore compose **different
 distractor sets for the same repo**, and it follows that **a green
 `psq selftest` does not imply the served bank is green** — nor the reverse: on
-`repoAClient` the served bank (seed 1337) is clean while the CLI's is not.
+`optionalLocalReactClient` the served bank (seed 1337) is clean while the CLI's is not.
 
 **The seam is narrower than that pair of line references suggests, and the
 narrowing supports the diagnosis rather than weakening it.** The CLI already
@@ -548,7 +548,7 @@ unit cases pin the three outcomes.
 
 This also retires a claim the pre-review audit made in this section — that the
 stricter candidate-pool check "coincided on every known input" because
-`repoAClient` has 0 dotted labels. True as far as it went, but it was an
+`optionalLocalReactClient` has 0 dotted labels. True as far as it went, but it was an
 argument for a guard that should not have existed.
 
 No other deviation. Everything else in §§4-8 was implemented as written.
@@ -567,7 +567,7 @@ No other deviation. Everything else in §§4-8 was implemented as written.
   the e2e-pinned panel labels — those e2e pins are that direction's gate.
 - **`grade.ts:52`'s option-letter shortcut is still a live bug** — a single
   letter is read as an option letter before the text branch at `:53` — with one
-  confirmed casualty on `repoAClient`. Sidestepped by D-E-3b, not fixed. Out
+  confirmed casualty on `optionalLocalReactClient`. Sidestepped by D-E-3b, not fixed. Out
   of scope, as instructed.
 - **The live service will not serve these questions without a restart.** This
   changes `packages/quiz` *source*, which pid 16538 `tsx`-loaded on Sep 4 —
@@ -575,7 +575,7 @@ No other deviation. Everything else in §§4-8 was implemented as written.
   `com.psq.server` was **not** touched. Deploy remains James's call (D-C-8).
   Note `pnpm test:e2e` rebuilt `apps/web/dist` as it always does; no web
   source changed, so the bundle is equivalent.
-- **The ad-hoc-vs-CLI selftest divergence on `repoAClient` is CLOSED.** Cause
+- **The ad-hoc-vs-CLI selftest divergence on `optionalLocalReactClient` is CLOSED.** Cause
   measured, not inferred: **the seed**, not the extraction path (§3). The two
   extractors return byte-identical graphs; `psq selftest` seeds `undefined` and
   the ad-hoc harness seeded 1337, and the one-character choice is sampled only

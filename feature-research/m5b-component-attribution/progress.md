@@ -139,7 +139,7 @@ were caught by adversarial probes and by running over a real repo.
 
 **`roadmap.md` holds the deferred programme**, re-scoped mid-phase on user
 direction: the extractor must be generic across stacks, and the comparison target
-should be a sample template populated with Northwind rather than private repos.
+should be a sample template populated with Northwind rather than local checkouts.
 
 1. **Template refresh** — `Jamfin92/vite-react-webapi-template`, not stale (15
    days, builds clean). `npm update` sweep, move `shadcn` to devDeps, add `e2e/`
@@ -158,7 +158,7 @@ should be a sample template populated with Northwind rather than private repos.
 **Blocker for any server-side roadmap work:** only .NET SDK 8.0.128 is installed
 and the template targets `net10.0`. `brew install dotnet`.
 
-**The corpus test skips silently** until `repoAClient` is added by hand to the
+**The corpus test skips silently** until `optionalLocalReactClient` is added by hand to the
 gitignored `test/corpus.local.json` (it is currently populated). A dropped test
 count is the only signal.
 

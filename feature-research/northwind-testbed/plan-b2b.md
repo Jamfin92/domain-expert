@@ -1,6 +1,6 @@
 # Phase B2b (Northwind testbed — client, subtractive half) — PLAN, revision 2
 
-Repo `~/Developer/northwind-fullstack`, branch `b2-northwind-client`
+Repo `northwind-fullstack`, branch `b2-northwind-client`
 @ **`08f7e51`**. Continue on the same branch.
 
 This is `plan-b2.md` steps **B1-B6** plus the review findings the user accepted

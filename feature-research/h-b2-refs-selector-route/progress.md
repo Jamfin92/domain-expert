@@ -35,11 +35,11 @@ plus `753b7b1` (acceptance) and `dd072c6` (the corpus-quote scrub, below).
 **PUSHED 2026-09-17 — this ends the standing "don't push" call held since phase
 E.** `origin/master` == `dd072c6`, 51 commits published. `Jamfin92/domain-expert`
 is a **PUBLIC** repo, which is why `dd072c6` exists: the D-Hb-10 finding had
-named a private corpus repo's file path and quoted a line of its source, and
+named an optional local checkout's file path and quoted a line of its source, and
 both were replaced with a description of the shape before the push. **Anything
 written here from now on is public the moment it is pushed — do not quote corpus
 source or paths.** Note that earlier phases' commits, now published, still name
-`paper-profile` and one absolute home path; James was shown this and accepted it
+`local-csharp-app` and one absolute home path; James was shown this and accepted it
 rather than rewrite 51 commits' history.
 
 **Measured live at close, not taken from any agent's report:** `pnpm test`
@@ -270,7 +270,7 @@ block): `Student | Terse.Plain | dbSetName` and
   `:305-307`**, pinned to `{loaded:3, failed:3, missing:1}`.
 - **A new ungated capability**: after the fix an expression-bodied
   `OnModelCreating` feeds `entityConfigs` (`dotnet.ts:193`) where it fed `[]`.
-  No corpus repo has one, so nothing observes it — one inline `fluent.test.ts`
+  No optional local checkout has one, so nothing observes it — one inline `fluent.test.ts`
   case gates it.
 - **Corpus blast radius, measured**: 0 type-signature differences across repoA's
   101 and repoB's 39 files; 19 methods on repoA and 1 on repoB gain a non-empty

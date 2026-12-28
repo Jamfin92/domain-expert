@@ -96,5 +96,5 @@ list but were not given dedicated mutants.
 4. **`[Route]` without a verb** accepts every verb; no "any" method exists in the vocabulary, so it warns.
 5. **Case-insensitive match** applies to the whole path including literal segments; query-string and
    trailing-slash differences are not normalised (same as the Express side).
-6. **Corpus.** No corpus repo was run (config absent by design); real-repo warning counts from the new reader are
+6. **Corpus.** No optional local checkout was run (config absent by design); real-repo warning counts from the new reader are
    unmeasured and should be checked on repoA..repoE before relying on "treat a new warning as a bug".

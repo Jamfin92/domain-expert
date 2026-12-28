@@ -12,7 +12,7 @@ import { z } from "zod";
  * seed — so every failure is the caller's to log and swallow (D-Gb-6).
  *
  * The store lives OUTSIDE the checkout (D-Gb-1). This repo is public, the
- * envelopes hold absolute paths to private repos and their extracted entity
+ * envelopes hold absolute paths to local checkouts and their extracted entity
  * and table names, and an untracked directory inside the checkout is one
  * `git clean` from gone.
  */

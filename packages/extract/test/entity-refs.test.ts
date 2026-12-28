@@ -35,7 +35,7 @@ const TERSE_LINE = 112;
 /**
  * H-e. The line of `Receiver.Read`'s bare-receiver `Student` — `prev != "."`,
  * `next == "."`. It yields NO ref, and that absence is the receiver rule's
- * only positive control outside the private corpus.
+ * only positive control in a committed fixture.
  *
  * The token is a PROPERTY whose name collides with an entity's, which is the
  * phenomenon the corpus actually shows. Round 1 used `Student.Empty`, a static

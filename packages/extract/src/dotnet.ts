@@ -81,8 +81,8 @@ function isScalar(base: string): boolean {
 }
 
 /**
- * Members ASP.NET Core Identity puts on IdentityUser<TKey>. Corpus repo A's
- * User declares none of them — including its primary key — yet they are real
+ * Members ASP.NET Core Identity puts on IdentityUser<TKey>. An Identity user
+ * type may declare none of them — including its primary key — yet they are real
  * columns. Without them a "which is NOT a property of User" question could
  * offer `Email` as a wrong answer when `Email` genuinely is one.
  */
@@ -186,7 +186,7 @@ function findContexts(parses: FileParse[]): ContextInfo[] {
       }
 
       // IdentityDbContext<TUser, TRole, TKey> contributes TUser as an entity
-      // that has no DbSet of its own. Corpus repo A's User arrives only here.
+      // that has no DbSet of its own. An Identity user often arrives only here.
       const identityEntities: string[] = [];
       const identityBase = decl.bases.find((b) => b.split("<")[0]!.includes("IdentityDbContext"));
       if (identityBase && identityBase.includes("<")) {
@@ -209,7 +209,7 @@ function findContexts(parses: FileParse[]): ContextInfo[] {
 /**
  * Resolve a type name to its declaration using the context's using directives.
  *
- * This is what separates corpus repo B's live entities from its stale shadow
+ * This is what separates live entities from a stale shadow
  * copies: a class under `Models/` and one under `Models/Entities/` declare the
  * same name, and only the namespace imported by the context (the
  * `*.Models.Entities` one) is the real one.
@@ -603,8 +603,8 @@ export function extractDotnet(
       const onDelete = cfg.calls.find((c) => c.name === "OnDelete");
       const isRequiredCall = cfg.calls.find((c) => c.name === "IsRequired");
       // `.IsRequired(false)` marks a relationship OPTIONAL. Treating the mere
-      // presence of the call as "required" inverts the fact — corpus repo A
-      // uses exactly this on one of its optional relationships.
+      // presence of the call as "required" inverts the fact — an optional
+      // relationship is often written exactly this way.
       const isRequiredValue = isRequiredCall ? callBool(isRequiredCall) : null;
       if (!hasOne && !hasMany) continue;
 
@@ -687,8 +687,8 @@ export function extractDotnet(
   }
 
   // A navigation defines exactly one relationship. Fluent config may name a
-  // foreign key that does not follow the "<Nav>Id" convention -- corpus repo A
-  // keys one navigation by a shortened FK name -- so matching on the FK name
+  // foreign key that does not follow the "<Nav>Id" convention -- a project
+  // may key one navigation by a shortened FK name -- so matching on the FK name
   // alone lets the convention pass add a second, foreign-key-less copy of a
   // relationship it already has.
   const coveredNavigations = new Set<string>();

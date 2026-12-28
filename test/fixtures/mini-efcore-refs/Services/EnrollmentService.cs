@@ -54,8 +54,8 @@ public class EnrollmentService
 // entity names are resolved, and `Dup` is not one.
 public class Dup { public void Sync() { Course d = null!; _ = d; } }
 
-/// H-e Gap-1 — the receiver-position rule's only positive control outside the
-/// private corpus. Before this class the fixture matched the rule ZERO times,
+/// H-e Gap-1 — the receiver-position rule's only positive control in a
+/// committed fixture. Before this class the fixture matched the rule ZERO times,
 /// so a gate built on it would have passed by finding nothing.
 ///
 /// This models the MEASURED phenomenon and not a different one. In the corpus
@@ -96,8 +96,8 @@ public class Receiver
     public void Pair() { _ = Student.Length; Student other = null!; _ = other; }
 }
 
-/// H-e Gap-2 — the D-Hb-10 control, and it is MANUFACTURED: no corpus repo
-/// contains this shape today. Nothing gated D-Hb-10 in either direction; the
+/// H-e Gap-2 — the D-Hb-10 control, and it is MANUFACTURED: this shape is
+/// not required for the rest of the fixture. Nothing gated D-Hb-10 in either direction; the
 /// suite was green both with and without it.
 ///
 /// The expression body holds a statement lambda with its own `;`, and the

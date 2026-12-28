@@ -123,7 +123,7 @@ on load.
 | repoC | 9 | — | — | 0.2ms | 1.3ms |
 | repoD | 125 | 1.85s | 1.86s | 2.1ms | 5.3ms |
 | repoE | 28 | — | — | 0.3ms | 3.6ms |
-| repoAClient | 260 | 1.08s | 1.06s | 2.5ms | 11.3ms |
+| optionalLocalReactClient | 260 | 1.08s | 1.06s | 2.5ms | 11.3ms |
 
 Content hashing the whole walked set costs 1–11ms — cheap enough that an mtime
 heuristic buys nothing and lies after a `git checkout`. The fingerprint hashes
@@ -132,7 +132,7 @@ heuristic buys nothing and lies after a `git checkout`. The fingerprint hashes
 Live service facts this plan depends on
 (`~/Library/LaunchAgents/com.psq.server.plist`, read today): `KeepAlive = True`,
 `ThrottleInterval = 30`, `WorkingDirectory` is the production checkout, and the
-process environment provides `HOME=/Users/james`, `PATH`, `PSQ_HOST/PORT/TOKEN`
+process environment provides `HOME=/Users/you`, `PATH`, `PSQ_HOST/PORT/TOKEN`
 and **no `XDG_DATA_HOME`**. `~/.local/share` exists and is writable;
 `~/.local/share/psq` does not exist yet.
 
@@ -276,7 +276,7 @@ files `0600`, matching `~/.config/psq/deploy.env`.
 
 Three reasons it is not inside the repo:
 
-1. The repo is **public**; the store holds absolute paths to private corpus
+1. The repo is **public**; the store holds absolute paths to optional local checkouts
    repos and their extracted entity and table names.
 2. `runs/` is gitignored, and an untracked directory is one `git clean` from
    gone — this repo has already lost a shipped plan that way.

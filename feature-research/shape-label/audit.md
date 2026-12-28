@@ -64,14 +64,14 @@ uncommitted for the record commit.
 | Root | exit | summary line | findings (generator/id) |
 |---|---|---|---|
 | fixture `mini-fullstack-csharp` | 1 | `selftest failed — 2 finding(s) across 16 questions` | `field-optional/ds.optional.client/src/types/product-dto.ts.ProductDto`; `field-optional/ds.optional.server/Dtos/ProductDto.cs.ProductDto` — both `prompt has 2 different reference answers across the set (description \| Description)` |
-| Northwind full-stack (`~/Developer/northwind-fullstack`) | 1 | `selftest failed — 2 finding(s) across 113 questions` | `field-collection/ds.collection.client/src/lib/api-types.ts.OrderDto`; `field-collection/ds.collection.server/Dtos/NorthwindDtos.cs.OrderDto` — both `(details \| Details)` |
+| Northwind full-stack (`northwind-fullstack`) | 1 | `selftest failed — 2 finding(s) across 113 questions` | `field-collection/ds.collection.client/src/lib/api-types.ts.OrderDto`; `field-collection/ds.collection.server/Dtos/NorthwindDtos.cs.OrderDto` — both `(details \| Details)` |
 | Northwind server-only | 0 | `selftest ok — 97 questions` | — |
 | `repoA` | 0 | `selftest ok — 213 questions` | — |
 | `repoB` | 0 | `selftest ok — 107 questions` | — |
 | `repoC` | 0 | `selftest ok — 2 questions` | — |
 | `repoD` | 0 | `selftest ok — 132 questions` | — |
 | `repoE` | 0 | `selftest ok — 56 questions` | — |
-| `repoAClient` | 1 | `selftest failed — 5 finding(s) across 88 questions` | 2 × `field-collection` + 2 × `not-a-member` — prompt-ambiguity; **plus** 1 × `not-a-member` — `reference answer is graded wrong` (out of scope, D-C-7). Finding ids withheld (corpus material). |
+| `optionalLocalReactClient` | 1 | `selftest failed — 5 finding(s) across 88 questions` | 2 × `field-collection` + 2 × `not-a-member` — prompt-ambiguity; **plus** 1 × `not-a-member` — `reference answer is graded wrong` (out of scope, D-C-7). Finding ids withheld (corpus material). |
 
 Before-banks written with `pnpm psq questions --repo R --seed 7 --out
 <scratch>/before/<key>` for all nine roots (exit 0, 2 files each). Scratch
@@ -89,7 +89,7 @@ lives in the session scratchpad, never in the repo.
 | `repoC` | 5 | **0** | 0 | yes |
 | `repoD` | 152 | **3** | 3 | yes |
 | `repoE` | 40 | **0** | 0 | yes |
-| `repoAClient` | 195 | **8** | 8 | yes |
+| `optionalLocalReactClient` | 195 | **8** | 8 | yes |
 
 Names are given only for the fixture and Northwind, as the plan directs;
 corpus shape names are withheld.
@@ -136,9 +136,9 @@ Clean — `tsc -p tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit &&
 | `repoC` | 0 | `selftest ok — 2 questions, …` | — |
 | `repoD` | 0 | `selftest ok — 132 questions, …` | — |
 | `repoE` | 0 | `selftest ok — 56 questions, …` | — |
-| `repoAClient` | 1 | `selftest failed — 1 finding(s) across 88 questions` | exactly one: `not-a-member` — `reference answer is graded wrong` (id withheld, corpus material) |
+| `optionalLocalReactClient` | 1 | `selftest failed — 1 finding(s) across 88 questions` | exactly one: `not-a-member` — `reference answer is graded wrong` (id withheld, corpus material) |
 
-All four prompt-ambiguity findings on `repoAClient` are gone; the one that
+All four prompt-ambiguity findings on `optionalLocalReactClient` are gone; the one that
 remains is the graded-wrong class this phase does not touch (D-C-7). No
 remaining finding anywhere has problem `prompt has N different reference
 answers` on a `ds.optional.` / `ds.collection.` / `ds.member.` /
@@ -161,11 +161,11 @@ set from step 1 plus a `(<file>)` substring check on the new prompt.
 | `repoC` | yes (2/2) | yes | 0 / 2 | 0 | **EMPTY (exit 0)** |
 | `repoD` | yes (132/132) | yes | **4 / 132** | 0 | non-empty |
 | `repoE` | yes (56/56) | yes | 0 / 56 | 0 | **EMPTY (exit 0)** |
-| `repoAClient` | yes (88/88) | yes | **16 / 88** | 0 | non-empty |
+| `optionalLocalReactClient` | yes (88/88) | yes | **16 / 88** | 0 | non-empty |
 
 - **Positive control:** non-empty prompt diff on exactly the four roots with
   duplicated names — fixture (2 ≥ 2), Northwind full-stack (2 ≥ 2), `repoD`
-  (4), `repoAClient` (16 ≥ 4). Required, met.
+  (4), `optionalLocalReactClient` (16 ≥ 4). Required, met.
 - **Byte-identical control:** `diff -r before/<key> after/<key>` empty (exit 0)
   on the five roots with 0 duplicated names, named: **Northwind server-only,
   `repoA`, `repoB`, `repoC`, `repoE`**. Required, met.
@@ -230,7 +230,7 @@ piped through `basename`, deduplicated: **6 basenames**.
 
 ## Open risks
 
-- `repoAClient` still exits 1 on its one `not-a-member` graded-wrong finding.
+- `optionalLocalReactClient` still exits 1 on its one `not-a-member` graded-wrong finding.
   Expected and recorded (D-C-7); it is a wrong reference answer, not an
   ambiguous prompt, and belongs to a different phase.
 - `rationale` on `optionalField`, `collectionField` and `discriminator` still

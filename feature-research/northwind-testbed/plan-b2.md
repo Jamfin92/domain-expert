@@ -9,7 +9,7 @@ raw `fetch` shadowing a service function in the same folder. Those are struck.
 
 Fork point: branch `b1-northwind-server` @ **`a34564c`**. (`bc53197` from
 progress.md is the pre-rewrite SHA — still in the object store, unreachable from
-any ref. Do not use it.) Repo: `~/Developer/northwind-fullstack`.
+any ref. Do not use it.) Repo: `northwind-fullstack`.
 
 ## Objective
 

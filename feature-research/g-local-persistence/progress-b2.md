@@ -151,7 +151,7 @@ it was run in full rather than treated as a formality.
 
 The stored-graph path is **2–15 ms per repo and barely moves with repo size**;
 the re-extract path costs what `open()` costs — **1.08 s** on the worst real
-corpus repo, about **100×**. A five-repo restart is ~40 ms against ~1.4 s.
+optional local checkout, about **100×**. A five-repo restart is ~40 ms against ~1.4 s.
 
 **Each entry is fully synchronous.** `extract`, `materialize` and `buildBank`
 never yield, so one stale corpus-D entry blocks the event loop for over a
@@ -239,14 +239,14 @@ carries a comment saying all of this.
   under test **cannot** emit 401 — it is ephemeral-port cross-connect between
   concurrent supertest servers. Pre-existing. This phase added four real child
   servers and marginally increases the churn that exposes it.
-- **Two corpus entries (`repoC`, `repoAClient`) refuse to open** with "No
+- **Two corpus entries (`repoC`, `optionalLocalReactClient`) refuse to open** with "No
   entities found … no CREATE TABLE". Pre-existing and expected — they are
   client-only repos. Not a regression; noted so the next person measuring
   corpus costs does not chase it.
 - Unchanged and still true: **never run `pnpm test:e2e` casually** — it runs
   `build:web`, which empties the `apps/web/dist` the live server serves from
   disk. It was not run in this phase. `node`/`pnpm` are not on the default
-  PATH; use `zsh -lc`. The private corpus config is the only copy of the ground
+  PATH; use `zsh -lc`. The optional local-checkout config is the only copy of the ground
   truth, and a skipped count below 58 means it vanished.
 
 ## Starting the next phase

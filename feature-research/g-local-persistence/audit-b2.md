@@ -379,7 +379,7 @@ must not be relaxed.
 ## Rehydrate cost per repo — measured
 
 The plan asked for this and noted rev 2 assumed it without measuring. Median of
-5 on the fixtures; single run on the five real corpus repos (paths withheld —
+5 on the fixtures; single run on the five real optional local checkouts (paths withheld —
 this repo is public).
 
 | Repo | entities | questions | `open()` cold | **stored-graph** | **re-extract** |
@@ -407,7 +407,7 @@ Two consequences worth carrying forward:
   trusting the listening line, and why a future phase that rehydrates many
   stale repos should think about the ordering.
 
-Two corpus entries (`repoC`, `repoAClient`) refuse to open with "No entities
+Two corpus entries (`repoC`, `optionalLocalReactClient`) refuse to open with "No entities
 found … no CREATE TABLE" — **pre-existing and expected**, they are client-only
 repos used by the client-quiz tests. Not caused by this phase.
 

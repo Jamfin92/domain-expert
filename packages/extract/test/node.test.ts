@@ -12,13 +12,14 @@ import {
 } from "../../../test/fixtures.js";
 
 /**
- * Extraction against real Node backends, validated against schemas psq did not
- * write. The hermetic coverage is in `test/mini-node.test.ts`. The repos are
- * private, so their paths and every ground-truth value live in the gitignored
- * `test/corpus.local.json`. The table lists come from a CREATE TABLE regex
- * over the pinned schema file (`tablesDeclaredIn`), so they track the live
- * corpus; a hand-checked stable core in the local config backstops the oracle
- * so the comparison can never pass vacuously.
+ * Extraction against optional local Node backends, validated against schemas
+ * psq did not write. The hermetic coverage is in `test/mini-node.test.ts`.
+ * Those checkouts are not part of this repo, so their paths and every
+ * ground-truth value live in the gitignored `test/corpus.local.json`. The
+ * table lists come from a CREATE TABLE regex over the pinned schema file
+ * (`tablesDeclaredIn`), so they track the live checkout; a hand-checked
+ * stable core in the local config backstops the oracle so the comparison
+ * can never pass vacuously.
  */
 
 const repoD = corpusRepo("repoD");

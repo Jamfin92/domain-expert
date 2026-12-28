@@ -8,7 +8,7 @@ was touched. **This exists because the premise H-e inherited from H-b2 is
 false, and the cost of re-deriving that is a scout pass plus five scratch
 measurements.**
 
-Corpus repos are referred to by the config's neutral keys. No repo name, path,
+Optional local checkouts are referred to by the config's neutral keys. No repo name, path,
 or source line appears here — this repo is PUBLIC.
 
 ## The headline: the inherited premise is REFUTED
@@ -93,7 +93,7 @@ the class body. **Ship the fallback, not the bare depth-tracked scan.**
    produce IDENTICAL output** (repoA 247, repoB 56, fixture 20). Depth tracking
    is **defensive only**; the fallback is the part that prevents a real failure.
 3. **The fixture matches the receiver rule 0 times** — there is no positive
-   control for it outside the private corpus. A gate built on it without a new
+   control for it outside the optional local checkouts. A gate built on it without a new
    hermetic fixture case would pass by finding nothing.
 4. **The suite is 460/460 green both with and without D-Hb-10.** Nothing
    anywhere gates it in either direction. A suite that is green both ways is

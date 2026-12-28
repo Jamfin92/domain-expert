@@ -935,7 +935,7 @@ describe("the client-call chain over the API", () => {
 
 describe("B17: persistence is off unless a state directory is handed in", () => {
   // `pnpm test` constructs Workspaces exactly like this one, and the corpus
-  // paths those tests open are private. If `stateDir === undefined` fell back
+  // paths those tests open may be local checkouts. If `stateDir === undefined` fell back
   // to the default, every test run would deposit live store entries that the
   // production LaunchAgent would then rehydrate (D-Gb-7).
   //

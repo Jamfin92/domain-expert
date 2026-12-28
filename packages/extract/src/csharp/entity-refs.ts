@@ -146,7 +146,7 @@ export function collectEntityRefs(
           // a BARE identifier used as a receiver: `prev != "."` and
           // `next == "."`. Two conjuncts, each with its own mutant.
           //
-          // MEASURED, across both .NET corpus repos, against the walker with
+          // MEASURED, across the .NET fixtures and optional local checkouts, against the walker with
           // D-Hb-10 already in: 14 of 14 matches are one collision — a
           // framework property inherited from a base class whose name equals
           // an entity's — and 0 are genuine refs. That is 14 of the 303 refs

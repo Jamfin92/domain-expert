@@ -16,7 +16,7 @@ The plan's premise that e2e was red was **stale**. There were no e2e failures.
 `pnpm test:e2e` was 19/19 before this phase and is 19/19 after it. What was red
 was the corpus-backed suite, two tests, both in the repoD block of
 `packages/extract/test/node.test.ts`, both from ground truth pinned against a
-private repo that grew on 2026-09-03.
+local checkout that grew on 2026-09-03.
 
 ---
 
@@ -79,7 +79,7 @@ uncommitted working tree: 0. The new records in this directory: **1 line each**
 That last count was reported as 0 when this file was first written, and it was
 wrong. The reviewer found the miss: `plan.md` and `progress.md` each carried
 one Class 1 line — the approved plan's own Deploy row, whose LaunchAgent
-sentence named a label prefix that is also the basename of corpus repo D's
+sentence named a label prefix that is also the basename of optional local inline-DDL checkout's
 path, and whose port note named two other local services beside their ports.
 Both files have since been reworded identically (the LaunchAgent clause now
 says only that the prefix is unused elsewhere on this Mac; the port note says
@@ -114,7 +114,7 @@ Executed 2026-09-04, on James's decision to **rewrite the unpushed commits**
 
 **Method.** `git filter-branch --tree-filter` over `origin/master..HEAD`, with
 the filter restricted to `feature-research/m5b-component-attribution/*.md`.
-It replaced each private corpus repo basename (case-insensitive, word-bounded)
+It replaced each optional local checkout basename (case-insensitive, word-bounded)
 with its `repoA`..`repoE` key, and each absolute corpus path with
 `<repoX path>`. The replacement map existed only in the session scratchpad and
 was never written to the repo.
@@ -158,7 +158,7 @@ no-op and its SHA survived. Every commit after it is rewritten.
 - branch `wip/backup-2026-09-01` (was `8c1eb50`) — a working-tree snapshot from
   before Phase 1, created off the old HEAD
 
-All three held the private corpus names in full, and all three were local-only —
+All three held the optional local checkouts names in full, and all three were local-only —
 none ever existed on the remote. James approved deleting all three; they were
 deleted after the post-push sweep, and `git for-each-ref refs/original` is now
 empty. Their objects remain only in the local reflog until it expires.
@@ -232,7 +232,7 @@ Carried forward, not addressed in this phase:
   there is no rollback to the pre-scrub state and none is wanted.
 - **Sweep every new phase record against the corpus basenames before it is
   committed.** This leak was not in the original publish scrub; it was
-  *introduced afterwards*, by records written later that quoted corpus repo
+  *introduced afterwards*, by records written later that quoted optional local checkout
   names and a path while describing measurements. The original scrub was
   correct and still went stale. So the sweep is not a one-time cleanup, it is a
   per-commit gate: derive the basename set programmatically from

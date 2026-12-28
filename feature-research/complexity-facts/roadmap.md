@@ -93,7 +93,7 @@ docblock rewritten to say what is now true — not a bug to patch quietly.
 files (`client.ts`, `server.ts`) — a Node fullstack fixture. No fixture in the
 repo holds C# and React together.
 
-**The fixture already exists outside the repo.** `~/Developer/northwind-fullstack`
+**The fixture already exists outside the repo.** `northwind-fullstack`
 is 10 C# files and 44 TS/TSX files, Phase B complete and accepted 2026-09-01 at
 `55b5437` on `b2-northwind-client`. Vendoring it is already the plan
 (`northwind-testbed/progress-b2b-3.md`), and Phase C's stated purpose includes
@@ -204,7 +204,7 @@ two answers.
 Measured 2026-09-03, all on real repos: **Northwind reports 2 findings across
 113 questions** (`OrderDto.details` against `Details`), and the new
 `mini-fullstack-csharp` fixture reproduces it hermetically, 2 findings across 16
-questions. Corpus repoAClient (≥18 duplicated shape names) and repoD (≥39) hit
+questions. Optional local EF checkoutClient (≥18 duplicated shape names) and repoD (≥39) hit
 the same thing with no .NET side involved at all.
 
 The five sites: `ds-mcq.ts:125/127` `optionalField`, `ds-mcq.ts:147/149`

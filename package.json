@@ -2,6 +2,7 @@
   "name": "domain-expert",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.33.4",
   "type": "module",
   "engines": {
     "node": ">=24"

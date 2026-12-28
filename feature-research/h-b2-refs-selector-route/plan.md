@@ -250,7 +250,7 @@ means G17 is already disarmed today, which would be a finding in its own right.
 
 `pnpm test`, `PSQ_NO_CORPUS=1 pnpm test`, `pnpm typecheck` (four projects).
 Baselines: **446 passed (446)**; `PSQ_NO_CORPUS=1` → **388 passed / 58 skipped**.
-**Skipped must hold at exactly 58** — a lower number means the private corpus
+**Skipped must hold at exactly 58** — a lower number means the optional local checkouts
 vanished; stop, do not "fix". `pnpm test:e2e` is **not** run — H-b1 did not run
 it either, and it is recorded elsewhere that it empties the served `dist`
 mid-build.
@@ -425,7 +425,7 @@ entityName`, both in `Services/EnrollmentService.cs`.
   second near-identical flow. Never fold into the six-case test at `:305-307`.
 - **A new ungated capability**: after the fix an expression-bodied
   `OnModelCreating` feeds `entityConfigs` (`dotnet.ts:193`) where it fed `[]`.
-  No corpus repo has one, so nothing observes it — one inline `fluent.test.ts`
+  No optional local checkout has one, so nothing observes it — one inline `fluent.test.ts`
   case gates it.
 - **Corpus blast radius, measured**: 0 type-signature differences across repoA's
   101 and repoB's 39 files; 19 methods on repoA and 1 on repoB gain a non-empty

@@ -10,7 +10,7 @@ perfect detection the .NET half extracts an empty entity model from the actual
 target repo, so every downstream .NET fact — complexity included — would be built
 on nothing.
 
-Repo: `~/Developer/domain-expert`, branch `m5b-component-attribution`,
+Repo: `the psq checkout`, branch `m5b-component-attribution`,
 HEAD `1bb9a8a`. One commit. No push, no tag.
 
 ---
@@ -54,7 +54,7 @@ are 0 because `methods` is empty, so `OnModelCreating` is never found.
 
 ### Measured, on the real target
 
-`~/Developer/northwind-fullstack/server` (public, Phase B accepted at `55b5437`):
+`northwind-fullstack/server` (public, Phase B accepted at `55b5437`):
 
 ```
 provider: efcore   contextName: NorthwindDbContext
@@ -117,7 +117,7 @@ If kept, the condition is **"the context contributed no entities at all"**, not
 > `abstract class BaseContext : DbContext` with DbSets on the derived type is a
 > real .NET pattern and would trip a per-context warning. **State whether the
 > warning fires for every context found or only the one selected at
-> `dotnet.ts:301`.** No fixture or corpus repo would catch either false positive —
+> `dotnet.ts:301`.** No fixture or optional local checkout would catch either false positive —
 > repoA has 16 DbSets and repoB has 9, neither has an abstract or second context.
 
 **4. Two fixtures — the gates require both.**
@@ -140,7 +140,7 @@ yields its body members **and its full base list**. The fixture tests give
 end-to-end coverage but will not tell you which half broke.
 
 **6. Reconcile the stale corpus ground truth. Decision: option (a).**
-The reviewer verified that **corpus repo D genuinely changed**: it is at a newer
+The reviewer verified that **optional local inline-DDL checkout genuinely changed**: it is at a newer
 commit than when the expectations were written, and every route psq now reports
 was traced to that repo's **production source**, not to test files. psq reports
 nine; the recorded expectation is two.
@@ -152,7 +152,7 @@ do not copy a number from this plan.**
 
 > The nine values are deliberately **not** listed here. Corpus expectations live in
 > the gitignored `test/corpus.local.json`, and `test/fixtures.ts:63-64` holds the
-> standing rule that **no name from a private repo may appear in a committed
+> standing rule that **no name from a local checkout may appear in a committed
 > file** — this document is committed to a public repository. Reproduce them
 > locally: the failing assertion at `packages/extract/test/node.test.ts:79` prints
 > the full received list, and `psq graph --repo <repo D>` prints the same.

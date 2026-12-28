@@ -447,5 +447,5 @@ measured fact is only that my probe printed `:7`.
   tomorrow. A re-projection would pass every gate in this phase, silently
   restoring the payload duplication §1.4 rejected. **Recorded only — no test
   added, per the review.**
-- Carried forward unchanged: `repoAClient` selftest exit 1; drift-site id
+- Carried forward unchanged: `optionalLocalReactClient` selftest exit 1; drift-site id
   collisions; no CI; the corpus config is the only copy of the ground truth.
